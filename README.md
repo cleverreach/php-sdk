@@ -243,7 +243,6 @@ echo $group->name;
 ### Receivers (via group)
 
 ```php
-use CleverReach\SDK\Enum\ReceiverSortField;
 use CleverReach\SDK\Enum\ReceiverType;
 use CleverReach\SDK\Enum\SortOrder;
 
@@ -255,7 +254,7 @@ $receivers = $client->groups()->getReceivers(
     page: 0,
     pageSize: 100,
     type: ReceiverType::Active,
-    orderBy: ReceiverSortField::Email,
+    orderBy: 'email',
     orderDirection: SortOrder::Ascending
 );
 

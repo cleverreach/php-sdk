@@ -144,7 +144,17 @@ final class OAuthHelper implements TokenProviderInterface
         ;
 
         try {
-            $this->httpClient->sendRequest($request);
+            $response = $this->httpClient->sendRequest($request);
+            $statusCode = $response->getStatusCode();
+            if ($statusCode < 200 || $statusCode >= 300) {
+                $responseBody = (string) $response->getBody();
+                throw new CleverReachAuthException(
+                    'Token revocation failed with HTTP '.$statusCode.'.',
+                    $statusCode,
+                    $responseBody
+                );
+            }
+
             $this->clearStoredTokens();
         } catch (ClientExceptionInterface $e) {
             throw new CleverReachAuthException('HTTP communication during token revocation failed.', null, null, $e);
