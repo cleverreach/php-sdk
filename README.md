@@ -96,6 +96,8 @@ That's it. The SDK handles authentication, JSON encoding/decoding, and error map
 
 If you are building an app for multiple CleverReach customers, you need to use OAuth 2.0 instead of a rigid, static API token. The SDK provides an `OAuthHelper` to manage the complete authorization flow including strict CSRF validation (state checking) and automatic token-refresh routines.
 
+`OAuthHelper` uses `MemoryTokenStorage` by default. Tokens are not persisted across PHP requests or helper instances. For a web application, inject a persistent `TokenStorageInterface` implementation and use the same user-specific storage during the callback and subsequent API requests.
+
 ### 1. Generating Login URL
 
 ```php
@@ -117,7 +119,7 @@ exit;
 
 ### 2. Handling the Callback
 
-When CleverReach redirects the user back to your `redirect_uri` (e.g., `callback`), exchange the `code` for fully managed tokens. The SDK saves them per default on disk (`FileTokenStorage`), but you can inject a custom `TokenStorageInterface` to use Redis or Eloquent.
+When CleverReach redirects the user back to your `redirect_uri` (e.g., `callback`), exchange the `code` for tokens. The callback must use a persistent storage adapter keyed to the currently logged-in user; otherwise the tokens will only remain in memory for that PHP request.
 
 > **Pro Tip:** The SDK does NOT map tokens to users automatically (to remain agnostic). In a multi-user environment, implement the `TokenStorageInterface` to link the stored `Tokens` to the currently logged-in user in your database.
 
@@ -127,8 +129,14 @@ use CleverReach\SDK\Auth\OAuthHelper;
 
 session_start();
 
-// Make sure to construct the helper with exactly your credentials
-$oauthHelper = new OAuthHelper('YOUR_CLIENT_ID', 'YOUR_CLIENT_SECRET', 'https://your-domain.com/callback');
+// Implement this adapter as shown in "Custom Token Storage" below.
+$storage = new MyDatabaseTokenStorage((int) $_SESSION['user_id']);
+$oauthHelper = new OAuthHelper(
+    'YOUR_CLIENT_ID',
+    'YOUR_CLIENT_SECRET',
+    'https://your-domain.com/callback',
+    $storage
+);
 
 try {
     $expectedState = $_SESSION['oauth_state'] ?? '';
@@ -138,7 +146,7 @@ try {
     // Exchanges the code and validates the returned state against the session value
     $tokens = $oauthHelper->exchangeCodeForToken($code, $receivedState, $expectedState);
 
-    echo "Login success! Tokens cached.";
+    echo "Login success! Tokens stored by the configured adapter.";
 } catch (CleverReachAuthException $e) {
     die("Authorization failed: " . $e->getMessage());
 }
@@ -146,7 +154,7 @@ try {
 
 ### Custom Token Storage (Database/Redis)
 
-For multi-tenant applications, you should write your own storage adapter by implementing the `TokenStorageInterface`. This allows you to persistently store and retrieve the tokens based on your system's user ID.
+For multi-tenant applications, write a storage adapter by implementing `TokenStorageInterface`. Persist and retrieve tokens by your system's user ID, and construct the helper with that same adapter on the callback and every later request.
 
 ```php
 use CleverReach\SDK\Auth\Storage\TokenStorageInterface;
@@ -178,7 +186,7 @@ $oauthHelper = new OAuthHelper('CLIENT_ID', 'SECRET', 'CALLBACK', $storage);
 
 ### 3. API Requests with OAuth
 
-Hook the `OAuthHelper` into your client. It acts as a `TokenProvider` and will autonomously fetch or refresh access tokens prior to any endpoint requests.
+Hook the `OAuthHelper` into your client. It acts as a `TokenProvider` and will autonomously fetch or refresh access tokens prior to any endpoint requests. In a multi-request application, recreate the helper with the user's persistent storage before setting it as the provider.
 
 ```php
 use CleverReach\SDK\CleverReachClient;

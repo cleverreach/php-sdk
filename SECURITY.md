@@ -2,11 +2,12 @@
 
 ## Supported Versions
 
-Currently, only the latest version of the SDK receives security updates.
+Starting with the 2.0.0 release, only the latest major version of the SDK receives security updates. The support status after that release is:
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 1.x.x   | :white_check_mark: |
+| Version | Supported           |
+| ------- | ------------------- |
+| 2.x.x   | :white_check_mark:  |
+| 1.x.x   | :x:                 |
 
 ## Reporting a Vulnerability
 
