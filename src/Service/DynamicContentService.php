@@ -12,22 +12,22 @@ final class DynamicContentService extends AbstractService
 {
     /** @return ModelCollection<DynamicContentModel> */
     public function all(): ModelCollection {
-        return $this->collection($this->requestor->request('GET', 'mycontent'), DynamicContentModel::class);
+        return $this->collection($this->requestor->request('GET', 'v3/mycontent'), DynamicContentModel::class);
     }
 
     public function create(DynamicContentRequest $content): DynamicContentModel {
-        $response = $this->requestor->request('POST', 'mycontent', [], $content->toArray());
+        $response = $this->requestor->request('POST', 'v3/mycontent', [], $content->toArray());
 
         return DynamicContentModel::fromArray($this->firstRow($response));
     }
 
     public function update(int|string $id, DynamicContentRequest $content): DynamicContentModel {
-        $response = $this->requestor->request('PUT', "mycontent/{$id}", [], $content->toArray());
+        $response = $this->requestor->request('PUT', "v3/mycontent/{$id}", [], $content->toArray());
 
         return DynamicContentModel::fromArray($this->firstRow($response));
     }
 
     public function delete(int|string $id): void {
-        $this->requestor->request('DELETE', "mycontent/{$id}");
+        $this->requestor->request('DELETE', "v3/mycontent/{$id}");
     }
 }

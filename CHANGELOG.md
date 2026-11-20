@@ -9,6 +9,8 @@
   - `CleverReach\SDK\Model\ReceiverModel` → `CleverReach\SDK\Model\Receivers\ReceiverModel`
   `CleverReach\SDK\Model\AbstractModel` keeps its namespace.
 - If you implement `ApiRequestorInterface`, add `requestScalar()` alongside `request()`.
+- Include the API prefix in raw `request()` and `requestScalar()` paths. For example, replace `request('GET', 'groups')` with `request('GET', 'v3/groups')`. Flow endpoints can now be called directly with paths such as `flow/flow`.
+- Remove the `/v3/` suffix from custom `baseUri` values. REST v3, Flow, and webhook requests now share that base, including their authentication headers.
 
 ### Added
 
@@ -17,7 +19,7 @@
 - Fetch forms, list them by group, create them from templates, and send form emails. Create and trigger abandoned-cart automations.
 - Fetch group statistics, count receivers by tag, and retrieve mailing reports.
 - Fetch payment plans, active receiver counts, and client users. Ping and validate the API and retrieve current account details.
-- Use `webhookEvents()` to register and delete event webhooks at the dedicated CleverReach endpoint outside `/v3/`, and `syncSettings()` to update OAuth synchronization settings.
+- Use `webhookEvents()` to register and delete event webhooks under `/hooks/`, and `syncSettings()` to update OAuth synchronization settings.
 - Use `requestScalar()` to call endpoints returning a single JSON value, such as a count or ping string. `request()` still returns arrays. Both methods take endpoint paths, not absolute URLs.
 
 ## 1.1.0 - 2026-08-04

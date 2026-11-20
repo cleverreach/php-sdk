@@ -9,7 +9,7 @@ use CleverReach\SDK\Model\Reports\ReportModel;
 final class ReportsService extends AbstractService
 {
     public function get(int|string $mailingId): ReportModel {
-        $response = $this->requestor->request('GET', "reports/{$mailingId}");
+        $response = $this->requestor->request('GET', "v3/reports/{$mailingId}");
 
         return ReportModel::fromArray($this->firstRow($response));
     }

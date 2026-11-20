@@ -10,7 +10,7 @@ use CleverReach\SDK\Model\WebhookEvents\WebhookEventRequest;
 final class WebhookEventsService extends AbstractService
 {
     public function register(WebhookEventRequest $event): WebhookEventModel {
-        $response = $this->requestor->request('POST', 'eventhook', [], $event->toArray());
+        $response = $this->requestor->request('POST', 'hooks/eventhook', [], $event->toArray());
 
         return WebhookEventModel::fromArray($this->firstRow($response));
     }
@@ -20,6 +20,6 @@ final class WebhookEventsService extends AbstractService
             throw new \InvalidArgumentException('Webhook type must be a non-empty path segment other than "." or "..".');
         }
 
-        $this->requestor->request('DELETE', 'eventhook/'.rawurlencode($type), ['condition' => $condition]);
+        $this->requestor->request('DELETE', 'hooks/eventhook/'.rawurlencode($type), ['condition' => $condition]);
     }
 }

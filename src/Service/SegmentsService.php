@@ -12,13 +12,13 @@ final class SegmentsService extends AbstractService
 {
     /** @return ModelCollection<SegmentModel> */
     public function all(int $groupId): ModelCollection {
-        $response = $this->requestor->request('GET', "groups/{$groupId}/filters");
+        $response = $this->requestor->request('GET', "v3/groups/{$groupId}/filters");
 
         return $this->collection($response, SegmentModel::class);
     }
 
     public function create(int $groupId, SegmentRequest $segment): SegmentModel {
-        $response = $this->requestor->request('POST', "groups/{$groupId}/filters", [], $segment->toArray());
+        $response = $this->requestor->request('POST', "v3/groups/{$groupId}/filters", [], $segment->toArray());
 
         return SegmentModel::fromArray($this->firstRow($response));
     }
@@ -26,7 +26,7 @@ final class SegmentsService extends AbstractService
     public function update(int $groupId, int|string $segmentId, SegmentRequest $segment): SegmentModel {
         $response = $this->requestor->request(
             'PUT',
-            "groups/{$groupId}/filters/{$segmentId}",
+            "v3/groups/{$groupId}/filters/{$segmentId}",
             [],
             $segment->toArray()
         );
@@ -35,6 +35,6 @@ final class SegmentsService extends AbstractService
     }
 
     public function delete(int $groupId, int|string $segmentId): void {
-        $this->requestor->request('DELETE', "groups/{$groupId}/filters/{$segmentId}");
+        $this->requestor->request('DELETE', "v3/groups/{$groupId}/filters/{$segmentId}");
     }
 }

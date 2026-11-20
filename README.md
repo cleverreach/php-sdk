@@ -82,7 +82,7 @@ foreach ($groups as $group) {
 }
 
 // Alternatively, via raw request (returns arrays):
-// $groupsArray = $client->request('GET', 'groups');
+// $groupsArray = $client->request('GET', 'v3/groups');
 // echo $groupsArray[0]['name'];
 ```
 
@@ -344,7 +344,7 @@ $pong = $client->debug()->ping();
 $count = $client->stats()->countByTag('JTLShop-Special.Subscriber', 123);
 
 // Equivalent raw access:
-$count = $client->requestScalar('GET', 'tags/count', [
+$count = $client->requestScalar('GET', 'v3/tags/count', [
     'tag' => 'JTLShop-Special.Subscriber',
     'group_id' => 123,
 ]);
@@ -391,7 +391,7 @@ try {
 
 ## Raw API Access
 
-All requests go through the single `request()` method:
+Use `request()` for direct calls to endpoints returning JSON objects or arrays:
 
 ```php
 request(string $method, string $endpoint, array $query = [], ?array $json = null): array
@@ -400,22 +400,24 @@ request(string $method, string $endpoint, array $query = [], ?array $json = null
 | Parameter   | Type          | Description                                         |
 | ----------- | ------------- | --------------------------------------------------- |
 | `$method`   | `string`      | HTTP verb: `GET`, `POST`, `PUT`, `DELETE`           |
-| `$endpoint` | `string`      | API endpoint path (e.g. `groups`). Absolute URLs are not accepted. |
+| `$endpoint` | `string`      | Path relative to `baseUri`, including the API prefix (e.g. `v3/groups` or `flow/flow`). Absolute URLs are not accepted. |
 | `$query`    | `array`       | URL query parameters (`null` values are ignored)    |
 | `$json`     | `array\|null` | Request body, JSON-encoded automatically            |
 
 Returns `array` – either an associative array (single object) or a list of associative arrays.
 
-Use `$client->webhookEvents()` to register or delete webhooks. Its requests go to `https://rest.cleverreach.com/hooks/eventhook`, independent of the REST client's `baseUri`.
+Use `$client->webhookEvents()` for typed webhook access, or call the corresponding endpoints directly. Both styles use the same `baseUri`.
 
 ### Example: Custom Endpoint
 
 If an endpoint is not yet covered by the typed services, you can easily call it directly:
 
 ```php
+$flows = $client->request('GET', 'flow/flow');
+
 $response = $client->request(
     'POST',
-    'some/custom/endpoint',
+    'v3/some/custom/endpoint',
     ['query_param' => 'value'],
     ['json_key' => 'json_value']
 );
@@ -442,7 +444,7 @@ use CleverReach\SDK\CleverReachClient;
 
 $client = new CleverReachClient(
     apiToken:        'YOUR_API_TOKEN',
-    baseUri:         'https://rest.cleverreach.com/v3/', // optional, this is the default
+    baseUri:         'https://rest.cleverreach.com/', // optional, shared by REST v3, Flow and webhooks
     httpClient:      $myPsr18Client,
     requestFactory:  $myPsr17RequestFactory,
     streamFactory:   $myPsr17StreamFactory,

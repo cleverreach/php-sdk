@@ -13,7 +13,7 @@ final class AutomationService extends AbstractService
     public function createAbandonedCart(AbandonedCartAutomationRequest $automation): AutomationModel {
         $response = $this->requestor->request(
             'POST',
-            'automation/createfromtemplate/abandonedcart',
+            'v3/automation/createfromtemplate/abandonedcart',
             [],
             $automation->toArray()
         );
@@ -22,6 +22,6 @@ final class AutomationService extends AbstractService
     }
 
     public function triggerAbandonedCart(AbandonedCartTriggerRequest $trigger): int {
-        return $this->requireInteger($this->requestor->requestScalar('POST', 'trigger/abandonedcart', [], $trigger->toArray()));
+        return $this->requireInteger($this->requestor->requestScalar('POST', 'v3/trigger/abandonedcart', [], $trigger->toArray()));
     }
 }

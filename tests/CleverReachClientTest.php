@@ -65,13 +65,13 @@ final class CleverReachClientTest extends TestCase
 
         $client = new CleverReachClient(
             'token',
-            'https://rest.cleverreach.com/v3/',
+            'https://rest.cleverreach.com/',
             $httpClient,
             $requestFactory,
             $streamFactory
         );
 
-        $result = $client->request('POST', 'groups/42/receivers', [], ['email' => 'dev@example.com']);
+        $result = $client->request('POST', 'v3/groups/42/receivers', [], ['email' => 'dev@example.com']);
 
         self::assertSame(['ok' => true], $result);
     }
@@ -83,7 +83,7 @@ final class CleverReachClientTest extends TestCase
 
         $client = new CleverReachClient(
             'token',
-            'https://rest.cleverreach.com/v3/',
+            'https://rest.cleverreach.com/',
             $httpClient,
             $requestFactory,
             $streamFactory
@@ -100,10 +100,10 @@ final class CleverReachClientTest extends TestCase
         self::assertSame($receiversFirst, $client->receivers());
     }
 
-    public function testWebhooksUseAFixedBaseUriAndShareTheTokenProvider(): void {
+    public function testAllApiFamiliesShareTheBaseUriAndTokenProvider(): void {
         $httpClient = $this->createMock(ClientInterface::class);
         $factory = new Psr17Factory();
-        $client = new CleverReachClient('initial_token', 'https://api.example.test/v3/', $httpClient, $factory, $factory);
+        $client = new CleverReachClient('initial_token', 'https://api.example.test/proxy/', $httpClient, $factory, $factory);
         $webhooks = $client->webhookEvents();
         $sent = [];
         $httpClient->expects(self::exactly(3))
@@ -119,14 +119,24 @@ final class CleverReachClientTest extends TestCase
         $provider->method('getAccessToken')->willReturn('oauth_token');
         $client->setTokenProvider($provider);
 
-        $client->request('GET', '/groups');
+        $client->request('GET', '/v3/groups');
         $webhooks->register(new WebhookEventRequest('https://example.test/hook', 'automation', '21', 'token'));
         $webhooks->delete('21', 'order/created');
 
         self::assertSame([
-            ['GET', 'https://api.example.test/v3/groups', 'Bearer oauth_token'],
-            ['POST', 'https://rest.cleverreach.com/hooks/eventhook', 'Bearer oauth_token'],
-            ['DELETE', 'https://rest.cleverreach.com/hooks/eventhook/order%2Fcreated?condition=21', 'Bearer oauth_token'],
+            ['GET', 'https://api.example.test/proxy/v3/groups', 'Bearer oauth_token'],
+            ['POST', 'https://api.example.test/proxy/hooks/eventhook', 'Bearer oauth_token'],
+            ['DELETE', 'https://api.example.test/proxy/hooks/eventhook/order%2Fcreated?condition=21', 'Bearer oauth_token'],
         ], $sent);
+    }
+
+    public function testRawRequestRejectsAbsoluteEndpoints(): void {
+        $httpClient = $this->createMock(ClientInterface::class);
+        $httpClient->expects(self::never())->method('sendRequest');
+        $factory = new Psr17Factory();
+        $client = new CleverReachClient(apiToken: 'token', httpClient: $httpClient, requestFactory: $factory, streamFactory: $factory);
+
+        $this->expectException(\InvalidArgumentException::class);
+        $client->request('GET', 'https://example.test/groups');
     }
 }

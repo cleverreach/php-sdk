@@ -11,7 +11,7 @@ use CleverReach\SDK\Model\Debug\DebugValidationModel;
 final class DebugService extends AbstractService
 {
     public function ping(): string {
-        $response = $this->requestor->requestScalar('GET', 'debug/ping');
+        $response = $this->requestor->requestScalar('GET', 'v3/debug/ping');
         if (!is_string($response)) {
             throw new CleverReachException('Expected a string response from CleverReach API.');
         }
@@ -20,11 +20,11 @@ final class DebugService extends AbstractService
     }
 
     public function whoami(): AccountModel {
-        return AccountModel::fromArray($this->firstRow($this->requestor->request('GET', 'debug/whoami')));
+        return AccountModel::fromArray($this->firstRow($this->requestor->request('GET', 'v3/debug/whoami')));
     }
 
     public function validate(): DebugValidationModel {
-        $response = $this->requestor->request('GET', 'debug/validate');
+        $response = $this->requestor->request('GET', 'v3/debug/validate');
 
         return DebugValidationModel::fromArray($this->firstRow($response));
     }

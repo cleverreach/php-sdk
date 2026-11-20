@@ -32,7 +32,7 @@ final class ReceiversServiceTest extends TestCase
         $this->requestor
             ->expects(self::once())
             ->method('request')
-            ->with('GET', 'receivers/'.self::RECEIVER_ID, ['group_id' => null])
+            ->with('GET', 'v3/receivers/'.self::RECEIVER_ID, ['group_id' => null])
             ->willReturn(['id' => self::RECEIVER_ID, 'email' => 'jane@example.com'])
         ;
 
@@ -46,7 +46,7 @@ final class ReceiversServiceTest extends TestCase
         $this->requestor
             ->expects(self::once())
             ->method('request')
-            ->with('GET', 'receivers/jane@example.com', ['group_id' => null])
+            ->with('GET', 'v3/receivers/jane@example.com', ['group_id' => null])
             ->willReturn(['id' => self::RECEIVER_ID, 'email' => 'jane@example.com'])
         ;
 
@@ -58,7 +58,7 @@ final class ReceiversServiceTest extends TestCase
         $this->requestor
             ->expects(self::once())
             ->method('request')
-            ->with('GET', 'receivers/'.self::RECEIVER_ID, ['group_id' => self::GROUP_ID])
+            ->with('GET', 'v3/receivers/'.self::RECEIVER_ID, ['group_id' => self::GROUP_ID])
             ->willReturn(['id' => self::RECEIVER_ID, 'email' => 'jane@example.com'])
         ;
 
@@ -94,7 +94,7 @@ final class ReceiversServiceTest extends TestCase
         $this->requestor
             ->expects(self::once())
             ->method('request')
-            ->with('GET', 'groups/42/receivers/a%23b@example.com')
+            ->with('GET', 'v3/groups/42/receivers/a%23b@example.com')
             ->willReturn(['id' => 21, 'email' => 'a#b@example.com'])
         ;
 

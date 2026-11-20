@@ -32,7 +32,7 @@ final class CleverReachClientSmokeTest extends TestCase
 
         $result = $client->request(
             'POST',
-            'groups/42/receivers',
+            'v3/groups/42/receivers',
             [],
             ['email' => 'dev@example.com']
         );
