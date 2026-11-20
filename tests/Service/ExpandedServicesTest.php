@@ -97,8 +97,8 @@ final class ExpandedServicesTest extends TestCase
         yield 'forms create from template' => [FormsService::class, 'createFromTemplate', [21, new FormTemplateRequest('doi', 'DOI')], 'POST', 'forms/21/createfromtemplate/doi', [], ['name' => 'DOI'], []];
         yield 'forms send' => [FormsService::class, 'send', [9, 'doi', new FormSendRequest('a@example.com')], 'POST', 'forms/9/send/doi', [], ['email' => 'a@example.com', 'doidata' => []], []];
         yield 'automation create abandoned cart' => [AutomationService::class, 'createAbandonedCart', [new AbandonedCartAutomationRequest('Cart', 'store', 'JTLShop')], 'POST', 'automation/createfromtemplate/abandonedcart', [], ['name' => 'Cart', 'storeid' => 'store', 'integration' => 'JTLShop', 'settings' => []], []];
-        yield 'webhook register' => [WebhookEventsService::class, 'register', [new WebhookEventRequest('https://example.test/hook', 'automation', '21', 'token')], 'POST', 'https://rest.cleverreach.com/hooks/eventhook', [], ['url' => 'https://example.test/hook', 'event' => 'automation', 'condition' => '21', 'verify' => 'token'], []];
-        yield 'webhook delete' => [WebhookEventsService::class, 'delete', ['21', 'automation'], 'DELETE', 'https://rest.cleverreach.com/hooks/eventhook/automation', ['condition' => '21'], null, []];
+        yield 'webhook register' => [WebhookEventsService::class, 'register', [new WebhookEventRequest('https://example.test/hook', 'automation', '21', 'token')], 'POST', 'eventhook', [], ['url' => 'https://example.test/hook', 'event' => 'automation', 'condition' => '21', 'verify' => 'token'], []];
+        yield 'webhook delete encodes the type' => [WebhookEventsService::class, 'delete', ['21', 'order/created'], 'DELETE', 'eventhook/order%2Fcreated', ['condition' => '21'], null, []];
         yield 'stats group' => [StatsService::class, 'group', [21], 'GET', 'groups/21/stats', [], null, []];
         yield 'clients payment plan' => [ClientsService::class, 'paymentPlan', [7], 'GET', 'clients/7/plan', [], null, []];
         yield 'clients users' => [ClientsService::class, 'users', [7], 'GET', 'clients/7/users', [], null, []];

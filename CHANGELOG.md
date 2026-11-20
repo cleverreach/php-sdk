@@ -4,21 +4,21 @@
 
 ### Breaking changes
 
-- Models now live in feature-specific namespaces. Update imports and type hints when upgrading:
+- Update imports and type hints for the two existing models that moved:
   - `CleverReach\SDK\Model\GroupModel` → `CleverReach\SDK\Model\Groups\GroupModel`
   - `CleverReach\SDK\Model\ReceiverModel` → `CleverReach\SDK\Model\Receivers\ReceiverModel`
-- `CleverReach\SDK\Model\AbstractModel` remains in its existing namespace.
-- Custom implementations of `ApiRequestorInterface` must also implement `requestScalar()`. The separate `ScalarApiRequestorInterface` has been removed.
+  `CleverReach\SDK\Model\AbstractModel` keeps its namespace.
+- If you implement `ApiRequestorInterface`, add `requestScalar()` alongside `request()`.
 
 ### Added
 
-- Typed services for attributes, segments, dynamic content, forms, abandoned-cart automations, webhooks, statistics, client information, API diagnostics, OAuth synchronization settings, and mailing reports.
-- Group creation and receiver operations for bulk upserts, individual and bulk deletion, group-scoped lookups, email filtering, and blacklist management.
-- Added `CleverReachClient::requestScalar()` so endpoints that return a single value, such as a receiver count or a ping string, can be called directly. `request()` still requires a JSON object or array when the response has a body.
-
-### Changed
-
-- Typed count, ping, and abandoned-cart trigger methods reject unexpected response values instead of silently casting them.
+- Create groups, insert or update receivers in bulk, delete individual receivers or batches, look up receivers within a group, filter by email, and manage and validate blacklist entries.
+- List, create, and update attributes, segments, and dynamic content. Delete segments and dynamic content.
+- Fetch forms, list them by group, create them from templates, and send form emails. Create and trigger abandoned-cart automations.
+- Fetch group statistics, count receivers by tag, and retrieve mailing reports.
+- Fetch payment plans, active receiver counts, and client users. Ping and validate the API and retrieve current account details.
+- Use `webhookEvents()` to register and delete event webhooks at the dedicated CleverReach endpoint outside `/v3/`, and `syncSettings()` to update OAuth synchronization settings.
+- Use `requestScalar()` to call endpoints returning a single JSON value, such as a count or ping string. `request()` still returns arrays. Both methods take endpoint paths, not absolute URLs.
 
 ## 1.1.0 - 2026-08-04
 

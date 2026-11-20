@@ -86,6 +86,11 @@ final class ApiRequestor implements ApiRequestorInterface
         $this->tokenProvider = $tokenProvider;
     }
 
+    /** @internal */
+    public function forBaseUri(string $baseUri): self {
+        return new self($this->apiToken, $baseUri, $this->httpClient, $this->requestFactory, $this->streamFactory);
+    }
+
     /**
      * @param array<string, null|scalar> $query
      * @param null|array<string, mixed>|list<array<string, mixed>>  $json
@@ -176,9 +181,11 @@ final class ApiRequestor implements ApiRequestorInterface
      * @param null|array<string, mixed>|list<array<string, mixed>>  $json
      */
     private function createRequest(string $method, string $uri, array $query, ?array $json, bool $forceTokenRefresh): RequestInterface {
-        $url = preg_match('#^https?://#i', $uri) === 1
-            ? $uri
-            : $this->baseUri.ltrim($uri, '/');
+        if (preg_match('~\A(?:[a-z][a-z0-9+.-]*:|//)~i', ltrim($uri)) === 1) {
+            throw new \InvalidArgumentException('Use a relative API endpoint path, not a URL.');
+        }
+
+        $url = $this->baseUri.ltrim($uri, '/');
         $cleanQuery = array_filter($query, static fn (mixed $value): bool => $value !== null);
 
         if ($cleanQuery !== []) {

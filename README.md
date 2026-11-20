@@ -400,11 +400,13 @@ request(string $method, string $endpoint, array $query = [], ?array $json = null
 | Parameter   | Type          | Description                                         |
 | ----------- | ------------- | --------------------------------------------------- |
 | `$method`   | `string`      | HTTP verb: `GET`, `POST`, `PUT`, `DELETE`           |
-| `$endpoint` | `string`      | Path relative to `https://rest.cleverreach.com/v3/` or an absolute URL, for example for webhooks |
+| `$endpoint` | `string`      | API endpoint path (e.g. `groups`). Absolute URLs are not accepted. |
 | `$query`    | `array`       | URL query parameters (`null` values are ignored)    |
 | `$json`     | `array\|null` | Request body, JSON-encoded automatically            |
 
 Returns `array` – either an associative array (single object) or a list of associative arrays.
+
+Use `$client->webhookEvents()` to register or delete webhooks. Its requests go to `https://rest.cleverreach.com/hooks/eventhook`, independent of the REST client's `baseUri`.
 
 ### Example: Custom Endpoint
 

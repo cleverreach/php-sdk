@@ -6,8 +6,11 @@ namespace CleverReach\Tests;
 
 use CleverReach\SDK\Auth\TokenProviderInterface;
 use CleverReach\SDK\CleverReachClient;
+use CleverReach\SDK\Model\WebhookEvents\WebhookEventRequest;
 use CleverReach\SDK\Service\GroupsService;
 use CleverReach\SDK\Service\ReceiversService;
+use Nyholm\Psr7\Factory\Psr17Factory;
+use Nyholm\Psr7\Response;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Client\ClientInterface;
@@ -97,23 +100,33 @@ final class CleverReachClientTest extends TestCase
         self::assertSame($receiversFirst, $client->receivers());
     }
 
-    public function testSetTokenProviderDelegatesToApiRequestor(): void {
+    public function testWebhooksUseAFixedBaseUriAndShareTheTokenProvider(): void {
         $httpClient = $this->createMock(ClientInterface::class);
-        $requestFactory = $this->createMock(RequestFactoryInterface::class);
-        $streamFactory = $this->createMock(StreamFactoryInterface::class);
+        $factory = new Psr17Factory();
+        $client = new CleverReachClient('initial_token', 'https://api.example.test/v3/', $httpClient, $factory, $factory);
+        $webhooks = $client->webhookEvents();
+        $sent = [];
+        $httpClient->expects(self::exactly(3))
+            ->method('sendRequest')
+            ->willReturnCallback(static function (RequestInterface $request) use (&$sent): ResponseInterface {
+                $sent[] = [$request->getMethod(), (string) $request->getUri(), $request->getHeaderLine('Authorization')];
 
-        $client = new CleverReachClient(
-            'initial_token',
-            'https://rest.cleverreach.com/v3/',
-            $httpClient,
-            $requestFactory,
-            $streamFactory
-        );
+                return new Response(200, [], '{"call_token":"registered"}');
+            })
+        ;
 
-        $provider = $this->createMock(TokenProviderInterface::class);
-
-        // the provider receives setting
+        $provider = $this->createStub(TokenProviderInterface::class);
+        $provider->method('getAccessToken')->willReturn('oauth_token');
         $client->setTokenProvider($provider);
-        $this->expectNotToPerformAssertions();
+
+        $client->request('GET', '/groups');
+        $webhooks->register(new WebhookEventRequest('https://example.test/hook', 'automation', '21', 'token'));
+        $webhooks->delete('21', 'order/created');
+
+        self::assertSame([
+            ['GET', 'https://api.example.test/v3/groups', 'Bearer oauth_token'],
+            ['POST', 'https://rest.cleverreach.com/hooks/eventhook', 'Bearer oauth_token'],
+            ['DELETE', 'https://rest.cleverreach.com/hooks/eventhook/order%2Fcreated?condition=21', 'Bearer oauth_token'],
+        ], $sent);
     }
 }

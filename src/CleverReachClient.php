@@ -57,6 +57,7 @@ use Psr\Http\Message\StreamFactoryInterface;
 final class CleverReachClient
 {
     private readonly ApiRequestor $requestor;
+    private readonly ApiRequestor $webhookRequestor;
     private ?AttributesService $attributesService = null;
     private ?AutomationService $automationService = null;
     private ?ClientsService $clientsService = null;
@@ -85,6 +86,7 @@ final class CleverReachClient
             $requestFactory,
             $streamFactory
         );
+        $this->webhookRequestor = $this->requestor->forBaseUri('https://rest.cleverreach.com/hooks/');
     }
 
     /**
@@ -93,6 +95,7 @@ final class CleverReachClient
      */
     public function setTokenProvider(TokenProviderInterface $tokenProvider): void {
         $this->requestor->setTokenProvider($tokenProvider);
+        $this->webhookRequestor->setTokenProvider($tokenProvider);
     }
 
     /**
@@ -171,6 +174,6 @@ final class CleverReachClient
     }
 
     public function webhookEvents(): WebhookEventsService {
-        return $this->webhookEventsService ??= new WebhookEventsService($this->requestor);
+        return $this->webhookEventsService ??= new WebhookEventsService($this->webhookRequestor);
     }
 }
