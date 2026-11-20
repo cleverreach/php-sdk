@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace CleverReach\SDK\Service;
 
 use CleverReach\SDK\Collection\ModelCollection;
-use CleverReach\SDK\Model\FormModel;
-use CleverReach\SDK\Model\FormSendRequest;
-use CleverReach\SDK\Model\FormSendResult;
-use CleverReach\SDK\Model\FormTemplateRequest;
+use CleverReach\SDK\Model\Forms\FormModel;
+use CleverReach\SDK\Model\Forms\FormSendRequest;
+use CleverReach\SDK\Model\Forms\FormSendResult;
+use CleverReach\SDK\Model\Forms\FormTemplateRequest;
 
 final class FormsService extends AbstractService
 {

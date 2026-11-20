@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace CleverReach\SDK\Service;
 
-use CleverReach\SDK\Model\WebhookEventModel;
-use CleverReach\SDK\Model\WebhookEventRequest;
+use CleverReach\SDK\Model\WebhookEvents\WebhookEventModel;
+use CleverReach\SDK\Model\WebhookEvents\WebhookEventRequest;
 
 final class WebhookEventsService extends AbstractService
 {

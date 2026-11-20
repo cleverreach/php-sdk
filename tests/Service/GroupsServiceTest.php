@@ -11,7 +11,7 @@ use CleverReach\SDK\Enum\ReceiverType;
 use CleverReach\SDK\Enum\SortOrder;
 use CleverReach\SDK\Exception\ResourceNotFoundException;
 use CleverReach\SDK\Http\ApiRequestorInterface;
-use CleverReach\SDK\Model\GroupModel;
+use CleverReach\SDK\Model\Groups\GroupModel;
 use CleverReach\SDK\Service\GroupsService;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;

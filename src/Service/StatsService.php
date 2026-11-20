@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace CleverReach\SDK\Service;
 
-use CleverReach\SDK\Model\GroupStatsModel;
+use CleverReach\SDK\Model\Stats\GroupStatsModel;
 
 final class StatsService extends AbstractService
 {

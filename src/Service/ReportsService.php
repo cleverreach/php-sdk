@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace CleverReach\SDK\Service;
 
-use CleverReach\SDK\Model\ReportModel;
+use CleverReach\SDK\Model\Reports\ReportModel;
 
 final class ReportsService extends AbstractService
 {

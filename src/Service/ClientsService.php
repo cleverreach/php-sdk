@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace CleverReach\SDK\Service;
 
 use CleverReach\SDK\Collection\ModelCollection;
-use CleverReach\SDK\Model\ClientUserModel;
-use CleverReach\SDK\Model\PaymentPlanModel;
+use CleverReach\SDK\Model\Clients\ClientUserModel;
+use CleverReach\SDK\Model\Clients\PaymentPlanModel;
 
 final class ClientsService extends AbstractService
 {

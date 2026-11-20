@@ -7,6 +7,8 @@
 A lightweight PHP SDK for the [CleverReach REST API](https://developers.cleverreach.com/).
 Built on PSR-18 / PSR-17 interfaces
 
+[Changelog](./CHANGELOG.md)
+
 ---
 
 ## Table of Contents
@@ -301,8 +303,8 @@ The client also exposes services for receiver writes, attributes, segments, dyna
 Receiver write and blacklist operations are available through `$client->receivers()`:
 
 ```php
-use CleverReach\SDK\Model\BlacklistRequest;
-use CleverReach\SDK\Model\ReceiverRequest;
+use CleverReach\SDK\Model\Receivers\BlacklistRequest;
+use CleverReach\SDK\Model\Receivers\ReceiverRequest;
 
 $client->receivers()->upsertPlus(123, [
     new ReceiverRequest(
@@ -321,8 +323,8 @@ $client->receivers()->whitelist('jane@example.com');
 Create a group or an abandoned-cart automation:
 
 ```php
-use CleverReach\SDK\Model\AbandonedCartAutomationRequest;
-use CleverReach\SDK\Model\GroupRequest;
+use CleverReach\SDK\Model\Automation\AbandonedCartAutomationRequest;
+use CleverReach\SDK\Model\Groups\GroupRequest;
 
 $group = $client->groups()->create(new GroupRequest('Newsletter'));
 

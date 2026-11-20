@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace CleverReach\SDK\Service;
 
 use CleverReach\SDK\Collection\ModelCollection;
-use CleverReach\SDK\Model\AttributeModel;
-use CleverReach\SDK\Model\AttributeRequest;
+use CleverReach\SDK\Model\Attributes\AttributeModel;
+use CleverReach\SDK\Model\Attributes\AttributeRequest;
 
 final class AttributesService extends AbstractService
 {

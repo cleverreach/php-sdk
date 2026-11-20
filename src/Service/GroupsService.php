@@ -6,8 +6,8 @@ namespace CleverReach\SDK\Service;
 
 use CleverReach\SDK\Collection\GroupCollection;
 use CleverReach\SDK\Collection\ReceiverCollection;
-use CleverReach\SDK\Model\GroupModel;
-use CleverReach\SDK\Model\GroupRequest;
+use CleverReach\SDK\Model\Groups\GroupModel;
+use CleverReach\SDK\Model\Groups\GroupRequest;
 use CleverReach\SDK\Enum\GroupSortField;
 use CleverReach\SDK\Enum\ReceiverType;
 use CleverReach\SDK\Enum\SortOrder;

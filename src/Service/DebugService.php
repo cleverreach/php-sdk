@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace CleverReach\SDK\Service;
 
-use CleverReach\SDK\Model\AccountModel;
-use CleverReach\SDK\Model\DebugValidationModel;
+use CleverReach\SDK\Model\Debug\AccountModel;
+use CleverReach\SDK\Model\Debug\DebugValidationModel;
 
 final class DebugService extends AbstractService
 {

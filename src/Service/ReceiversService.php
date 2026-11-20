@@ -7,10 +7,10 @@ namespace CleverReach\SDK\Service;
 use CleverReach\SDK\Collection\ModelCollection;
 use CleverReach\SDK\Exception\CleverReachException;
 use CleverReach\SDK\Exception\ResourceNotFoundException;
-use CleverReach\SDK\Model\BlacklistRequest;
-use CleverReach\SDK\Model\BlacklistValidationModel;
-use CleverReach\SDK\Model\ReceiverModel;
-use CleverReach\SDK\Model\ReceiverRequest;
+use CleverReach\SDK\Model\Receivers\BlacklistRequest;
+use CleverReach\SDK\Model\Receivers\BlacklistValidationModel;
+use CleverReach\SDK\Model\Receivers\ReceiverModel;
+use CleverReach\SDK\Model\Receivers\ReceiverRequest;
 
 final class ReceiversService extends AbstractService
 {

@@ -6,7 +6,7 @@ namespace CleverReach\Tests\Service;
 
 use CleverReach\SDK\Exception\ResourceNotFoundException;
 use CleverReach\SDK\Http\ApiRequestorInterface;
-use CleverReach\SDK\Model\ReceiverModel;
+use CleverReach\SDK\Model\Receivers\ReceiverModel;
 use CleverReach\SDK\Service\ReceiversService;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;

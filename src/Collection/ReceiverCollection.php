@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace CleverReach\SDK\Collection;
 
-use CleverReach\SDK\Model\ReceiverModel;
+use CleverReach\SDK\Model\Receivers\ReceiverModel;
 
 /**
  * @extends AbstractCollection<ReceiverModel>

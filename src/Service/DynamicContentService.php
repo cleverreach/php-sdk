@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace CleverReach\SDK\Service;
 
 use CleverReach\SDK\Collection\ModelCollection;
-use CleverReach\SDK\Model\DynamicContentModel;
-use CleverReach\SDK\Model\DynamicContentRequest;
+use CleverReach\SDK\Model\DynamicContent\DynamicContentModel;
+use CleverReach\SDK\Model\DynamicContent\DynamicContentRequest;
 
 final class DynamicContentService extends AbstractService
 {

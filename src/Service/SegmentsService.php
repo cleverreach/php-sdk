@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace CleverReach\SDK\Service;
 
 use CleverReach\SDK\Collection\ModelCollection;
-use CleverReach\SDK\Model\SegmentModel;
-use CleverReach\SDK\Model\SegmentRequest;
+use CleverReach\SDK\Model\Segments\SegmentModel;
+use CleverReach\SDK\Model\Segments\SegmentRequest;
 
 final class SegmentsService extends AbstractService
 {

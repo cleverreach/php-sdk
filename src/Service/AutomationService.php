@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace CleverReach\SDK\Service;
 
-use CleverReach\SDK\Model\AbandonedCartAutomationRequest;
-use CleverReach\SDK\Model\AbandonedCartTriggerRequest;
-use CleverReach\SDK\Model\AutomationModel;
+use CleverReach\SDK\Model\Automation\AbandonedCartAutomationRequest;
+use CleverReach\SDK\Model\Automation\AbandonedCartTriggerRequest;
+use CleverReach\SDK\Model\Automation\AutomationModel;
 
 final class AutomationService extends AbstractService
 {
