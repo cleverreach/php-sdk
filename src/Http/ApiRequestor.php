@@ -19,7 +19,7 @@ use Psr\Http\Message\RequestFactoryInterface;
 use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\StreamFactoryInterface;
 
-final class ApiRequestor implements ScalarApiRequestorInterface
+final class ApiRequestor implements ApiRequestorInterface
 {
     private readonly ClientInterface $httpClient;
     private readonly RequestFactoryInterface $requestFactory;
@@ -79,7 +79,7 @@ final class ApiRequestor implements ScalarApiRequestorInterface
         array $query = [],
         ?array $json = null
     ): mixed {
-        return $this->doRequest($method, $uri, $query, $json, false, true);
+        return $this->doRequest($method, $uri, $query, $json, false);
     }
 
     public function setTokenProvider(TokenProviderInterface $tokenProvider): void {
@@ -90,16 +90,15 @@ final class ApiRequestor implements ScalarApiRequestorInterface
      * @param array<string, null|scalar> $query
      * @param null|array<string, mixed>|list<array<string, mixed>>  $json
      *
-     * @return array<string, mixed>|list<array<string, mixed>>|scalar
+     * @return array<array-key, mixed>|int|float|string|bool|null
      */
     private function doRequest(
         string $method,
         string $uri,
         array $query,
         ?array $json,
-        bool $isRetrying,
-        bool $allowScalar = false
-    ): mixed {
+        bool $isRetrying
+    ): array|int|float|string|bool|null {
         if ($this->tokenProvider === null && $this->apiToken === '') {
             throw new AuthenticationException(
                 'No authentication token provided. You must either pass a static API token in the constructor or use setTokenProvider().',
@@ -117,7 +116,7 @@ final class ApiRequestor implements ScalarApiRequestorInterface
             // the token might have been invalidated server-side before its expiry date.
             // Force a hard refresh and retry exactly once.
             if ($statusCode === 401 && !$isRetrying && $this->tokenProvider !== null) {
-                return $this->doRequest($method, $uri, $query, $json, true, $allowScalar);
+                return $this->doRequest($method, $uri, $query, $json, true);
             }
 
             if ($statusCode === 401) {
@@ -164,13 +163,7 @@ final class ApiRequestor implements ScalarApiRequestorInterface
                 return [];
             }
 
-            $decoded = json_decode($rawBody, true, 512, JSON_THROW_ON_ERROR);
-
-            if (!$allowScalar && !is_array($decoded)) {
-                throw new CleverReachException('Unexpected response format from CleverReach API.');
-            }
-
-            return $decoded;
+            return json_decode($rawBody, true, 512, JSON_THROW_ON_ERROR);
         } catch (ClientExceptionInterface $exception) {
             throw new CleverReachException('HTTP communication with CleverReach failed.', null, null, $exception);
         } catch (\JsonException $exception) {

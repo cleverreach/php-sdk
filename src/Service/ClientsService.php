@@ -17,7 +17,7 @@ final class ClientsService extends AbstractService
     }
 
     public function activeReceiversCount(int|string $clientId): int {
-        return (int)$this->requestScalar('GET', "clients/{$clientId}/activereceivercount");
+        return $this->requireInteger($this->requestor->requestScalar('GET', "clients/{$clientId}/activereceivercount"));
     }
 
     /** @return ModelCollection<ClientUserModel> */

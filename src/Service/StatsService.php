@@ -15,9 +15,11 @@ final class StatsService extends AbstractService
     }
 
     public function countByTag(string $tag, ?int $groupId = null): int {
-        return (int)$this->requestScalar('GET', 'tags/count', [
+        $response = $this->requestor->requestScalar('GET', 'tags/count', [
             'tag' => $tag,
             'group_id' => $groupId,
         ]);
+
+        return $this->requireInteger($response);
     }
 }

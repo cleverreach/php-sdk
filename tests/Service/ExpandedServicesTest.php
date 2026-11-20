@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace CleverReach\Tests\Service;
 
 use CleverReach\SDK\CleverReachClient;
+use CleverReach\SDK\Exception\CleverReachException;
 use CleverReach\SDK\Http\ApiRequestorInterface;
-use CleverReach\SDK\Http\ScalarApiRequestorInterface;
 use CleverReach\SDK\Model\Automation\AbandonedCartAutomationRequest;
 use CleverReach\SDK\Model\Automation\AbandonedCartRequest;
 use CleverReach\SDK\Model\Automation\AbandonedCartTriggerRequest;
@@ -118,7 +118,7 @@ final class ExpandedServicesTest extends TestCase
     }
 
     public function testScalarEndpointMethods(): void {
-        $requestor = $this->createMock(ScalarApiRequestorInterface::class);
+        $requestor = $this->createMock(ApiRequestorInterface::class);
         $requestor->expects(self::exactly(4))
             ->method('requestScalar')
             ->willReturnCallback(static function (string $method, string $uri): mixed {
@@ -140,19 +140,20 @@ final class ExpandedServicesTest extends TestCase
         ));
     }
 
-    public function testLegacyRequestorDoesNotNeedScalarMethod(): void {
-        $requestor = new class implements ApiRequestorInterface {
-            public function request(
-                string $method,
-                string $uri,
-                array $query = [],
-                ?array $json = null
-            ): array {
-                return [];
-            }
-        };
+    public function testCountRejectsAnObjectInsteadOfCastingItToAnInteger(): void {
+        $requestor = $this->createStub(ApiRequestorInterface::class);
+        $requestor->method('requestScalar')->willReturn(['unexpected' => true]);
 
-        self::assertSame(0, iterator_count((new GroupsService($requestor))->all()));
+        $this->expectException(CleverReachException::class);
+        (new StatsService($requestor))->countByTag('Subscriber', 21);
+    }
+
+    public function testPingRejectsANonStringResponse(): void {
+        $requestor = $this->createStub(ApiRequestorInterface::class);
+        $requestor->method('requestScalar')->willReturn(true);
+
+        $this->expectException(CleverReachException::class);
+        (new DebugService($requestor))->ping();
     }
 
     public function testClientProvidesExpandedServices(): void {

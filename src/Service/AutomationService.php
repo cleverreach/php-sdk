@@ -22,6 +22,6 @@ final class AutomationService extends AbstractService
     }
 
     public function triggerAbandonedCart(AbandonedCartTriggerRequest $trigger): int {
-        return (int)$this->requestScalar('POST', 'trigger/abandonedcart', [], $trigger->toArray());
+        return $this->requireInteger($this->requestor->requestScalar('POST', 'trigger/abandonedcart', [], $trigger->toArray()));
     }
 }

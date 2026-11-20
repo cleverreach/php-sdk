@@ -4,13 +4,19 @@ declare(strict_types=1);
 
 namespace CleverReach\SDK\Service;
 
+use CleverReach\SDK\Exception\CleverReachException;
 use CleverReach\SDK\Model\Debug\AccountModel;
 use CleverReach\SDK\Model\Debug\DebugValidationModel;
 
 final class DebugService extends AbstractService
 {
     public function ping(): string {
-        return (string)$this->requestScalar('GET', 'debug/ping');
+        $response = $this->requestor->requestScalar('GET', 'debug/ping');
+        if (!is_string($response)) {
+            throw new CleverReachException('Expected a string response from CleverReach API.');
+        }
+
+        return $response;
     }
 
     public function whoami(): AccountModel {
