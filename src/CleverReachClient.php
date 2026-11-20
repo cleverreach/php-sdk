@@ -14,6 +14,7 @@ use CleverReach\SDK\Service\AutomationService;
 use CleverReach\SDK\Service\ClientsService;
 use CleverReach\SDK\Service\DebugService;
 use CleverReach\SDK\Service\DynamicContentService;
+use CleverReach\SDK\Service\FlowsService;
 use CleverReach\SDK\Service\FormsService;
 use CleverReach\SDK\Service\GroupsService;
 use CleverReach\SDK\Service\ReceiversService;
@@ -62,6 +63,7 @@ final class CleverReachClient
     private ?ClientsService $clientsService = null;
     private ?DebugService $debugService = null;
     private ?DynamicContentService $dynamicContentService = null;
+    private ?FlowsService $flowsService = null;
     private ?FormsService $formsService = null;
     private ?GroupsService $groupsService = null;
     private ?ReceiversService $receiversService = null;
@@ -140,6 +142,10 @@ final class CleverReachClient
 
     public function dynamicContent(): DynamicContentService {
         return $this->dynamicContentService ??= new DynamicContentService($this->requestor);
+    }
+
+    public function flows(): FlowsService {
+        return $this->flowsService ??= new FlowsService($this->requestor);
     }
 
     public function forms(): FormsService {

@@ -294,11 +294,14 @@ The client also exposes services for receiver writes, attributes, segments, dyna
 | `$client->forms()` | Fetch forms, create forms from templates and send DOI emails |
 | `$client->automation()` | Create and trigger abandoned-cart automations |
 | `$client->webhookEvents()` | Register and delete event webhooks |
+| `$client->flows()` | List, fetch, create, delete, and embed flows; send confirmation emails |
 | `$client->stats()` | Group statistics and receiver counts by tag |
 | `$client->clients()` | Payment plans, receiver counts and client users |
 | `$client->debug()` | API ping, validation and current account information |
 | `$client->syncSettings()` | Update OAuth synchronization settings |
 | `$client->reports()` | Fetch mailing reports |
+
+The [Flow API](https://rest.cleverreach.com/flow/swagger.json) uses the `/flow/` prefix and requires the `forms` scope for OAuth tokens.
 
 Receiver write and blacklist operations are available through `$client->receivers()`:
 
@@ -406,7 +409,7 @@ request(string $method, string $endpoint, array $query = [], ?array $json = null
 
 Returns `array` – either an associative array (single object) or a list of associative arrays.
 
-Use `$client->webhookEvents()` for typed webhook access, or call the corresponding endpoints directly. Both styles use the same `baseUri`.
+Use `$client->webhookEvents()` and `$client->flows()` for typed access, or call the corresponding endpoints directly. Both styles use the same `baseUri`.
 
 ### Example: Custom Endpoint
 

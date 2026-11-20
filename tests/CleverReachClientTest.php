@@ -106,7 +106,7 @@ final class CleverReachClientTest extends TestCase
         $client = new CleverReachClient('initial_token', 'https://api.example.test/proxy/', $httpClient, $factory, $factory);
         $webhooks = $client->webhookEvents();
         $sent = [];
-        $httpClient->expects(self::exactly(3))
+        $httpClient->expects(self::exactly(4))
             ->method('sendRequest')
             ->willReturnCallback(static function (RequestInterface $request) use (&$sent): ResponseInterface {
                 $sent[] = [$request->getMethod(), (string) $request->getUri(), $request->getHeaderLine('Authorization')];
@@ -120,11 +120,13 @@ final class CleverReachClientTest extends TestCase
         $client->setTokenProvider($provider);
 
         $client->request('GET', '/v3/groups');
+        $client->flows()->all();
         $webhooks->register(new WebhookEventRequest('https://example.test/hook', 'automation', '21', 'token'));
         $webhooks->delete('21', 'order/created');
 
         self::assertSame([
             ['GET', 'https://api.example.test/proxy/v3/groups', 'Bearer oauth_token'],
+            ['GET', 'https://api.example.test/proxy/flow/flow', 'Bearer oauth_token'],
             ['POST', 'https://api.example.test/proxy/hooks/eventhook', 'Bearer oauth_token'],
             ['DELETE', 'https://api.example.test/proxy/hooks/eventhook/order%2Fcreated?condition=21', 'Bearer oauth_token'],
         ], $sent);

@@ -17,6 +17,7 @@
 - Create groups, insert or update receivers in bulk, delete individual receivers or batches, look up receivers within a group, filter by email, and manage and validate blacklist entries.
 - List, create, and update attributes, segments, and dynamic content. Delete segments and dynamic content.
 - Fetch forms, list them by group, create them from templates, and send form emails. Create and trigger abandoned-cart automations.
+- List, fetch, create, and delete flows, retrieve their embed code, and send double opt-in confirmation emails.
 - Fetch group statistics, count receivers by tag, and retrieve mailing reports.
 - Fetch payment plans, active receiver counts, and client users. Ping and validate the API and retrieve current account details.
 - Use `webhookEvents()` to register and delete event webhooks under `/hooks/`, and `syncSettings()` to update OAuth synchronization settings.
