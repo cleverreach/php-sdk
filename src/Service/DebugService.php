@@ -24,7 +24,18 @@ final class DebugService extends AbstractService
     }
 
     public function validate(): DebugValidationModel {
-        $response = $this->requestor->request('GET', 'v3/debug/validate');
+        $response = $this->requestor->requestScalar('GET', 'v3/debug/validate');
+        if (is_bool($response)) {
+            return new DebugValidationModel($response);
+        }
+
+        if ($response === 'true') {
+            return new DebugValidationModel(true);
+        }
+
+        if (!is_array($response) || $response === []) {
+            throw new CleverReachException('Unexpected response format from CleverReach API.');
+        }
 
         return DebugValidationModel::fromArray($this->firstRow($response));
     }

@@ -35,6 +35,9 @@ final class SegmentsService extends AbstractService
     }
 
     public function delete(int $groupId, int|string $segmentId): void {
-        $this->requestor->request('DELETE', "v3/groups/{$groupId}/filters/{$segmentId}");
+        $this->requireSuccess(
+            $this->requestor->requestScalar('DELETE', "v3/groups/{$groupId}/filters/{$segmentId}"),
+            'Expected a successful response when deleting a CleverReach segment.'
+        );
     }
 }

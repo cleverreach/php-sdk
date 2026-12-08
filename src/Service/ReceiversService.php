@@ -58,7 +58,10 @@ final class ReceiversService extends AbstractService
     }
 
     public function delete(string $email): void {
-        $this->requestor->request('DELETE', 'v3/receivers/'.$this->encodeReceiverId($email));
+        $this->requireSuccess(
+            $this->requestor->requestScalar('DELETE', 'v3/receivers/'.$this->encodeReceiverId($email)),
+            'Expected a successful response when deleting a CleverReach receiver.'
+        );
     }
 
     /** @param list<string> $emails */
@@ -71,7 +74,10 @@ final class ReceiversService extends AbstractService
     }
 
     public function whitelist(string $email): void {
-        $this->requestor->request('DELETE', 'v3/blacklist/'.$this->encodeReceiverId($email));
+        $this->requireSuccess(
+            $this->requestor->requestScalar('DELETE', 'v3/blacklist/'.$this->encodeReceiverId($email)),
+            'Expected a successful response when removing a CleverReach blacklist entry.'
+        );
     }
 
     /** @param list<string> $emails */

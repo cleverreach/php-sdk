@@ -26,4 +26,11 @@ final class AttributesService extends AbstractService
 
         return AttributeModel::fromArray($this->firstRow($response));
     }
+
+    public function delete(int|string $id): void {
+        $this->requireSuccess(
+            $this->requestor->requestScalar('DELETE', "v3/attributes/{$id}"),
+            'CleverReach did not confirm the attribute deletion.'
+        );
+    }
 }

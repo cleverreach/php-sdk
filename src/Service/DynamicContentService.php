@@ -28,6 +28,9 @@ final class DynamicContentService extends AbstractService
     }
 
     public function delete(int|string $id): void {
-        $this->requestor->request('DELETE', "v3/mycontent/{$id}");
+        $this->requireSuccess(
+            $this->requestor->requestScalar('DELETE', "v3/mycontent/{$id}"),
+            'Expected a successful response when deleting CleverReach dynamic content.'
+        );
     }
 }

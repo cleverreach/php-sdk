@@ -6,6 +6,9 @@ namespace CleverReach\Tests\Service;
 
 use CleverReach\SDK\CleverReachClient;
 use CleverReach\SDK\Exception\CleverReachException;
+use CleverReach\SDK\Exception\ResourceNotFoundException;
+use CleverReach\SDK\Exception\ValidationException;
+use CleverReach\SDK\Http\ApiRequestor;
 use CleverReach\SDK\Http\ApiRequestorInterface;
 use CleverReach\SDK\Model\Automation\AbandonedCartAutomationRequest;
 use CleverReach\SDK\Model\Automation\AbandonedCartRequest;
@@ -33,6 +36,9 @@ use CleverReach\SDK\Service\SegmentsService;
 use CleverReach\SDK\Service\StatsService;
 use CleverReach\SDK\Service\SyncSettingsService;
 use CleverReach\SDK\Service\WebhookEventsService;
+use Http\Mock\Client as MockClient;
+use Nyholm\Psr7\Factory\Psr17Factory;
+use Nyholm\Psr7\Response;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Client\ClientInterface;
@@ -87,11 +93,9 @@ final class ExpandedServicesTest extends TestCase
         yield 'segments all' => [SegmentsService::class, 'all', [21], 'GET', 'v3/groups/21/filters', [], null, []];
         yield 'segments create' => [SegmentsService::class, 'create', [21, new SegmentRequest('VIP', [])], 'POST', 'v3/groups/21/filters', [], ['name' => 'VIP', 'description' => '', 'rules' => []], []];
         yield 'segments update' => [SegmentsService::class, 'update', [21, 7, new SegmentRequest('VIP', [])], 'PUT', 'v3/groups/21/filters/7', [], ['name' => 'VIP', 'description' => '', 'rules' => []], []];
-        yield 'segments delete' => [SegmentsService::class, 'delete', [21, 7], 'DELETE', 'v3/groups/21/filters/7', [], null, []];
         yield 'dynamic content all' => [DynamicContentService::class, 'all', [], 'GET', 'v3/mycontent', [], null, []];
         yield 'dynamic content create' => [DynamicContentService::class, 'create', [new DynamicContentRequest('Products', 'https://example.test/products', 'secret')], 'POST', 'v3/mycontent', [], ['name' => 'Products', 'url' => 'https://example.test/products', 'password' => 'secret', 'cors' => true, 'icon' => '', 'type' => 'product'], []];
         yield 'dynamic content update' => [DynamicContentService::class, 'update', [7, new DynamicContentRequest('Products', 'https://example.test/products', 'secret')], 'PUT', 'v3/mycontent/7', [], ['name' => 'Products', 'url' => 'https://example.test/products', 'password' => 'secret', 'cors' => true, 'icon' => '', 'type' => 'product'], []];
-        yield 'dynamic content delete' => [DynamicContentService::class, 'delete', [7], 'DELETE', 'v3/mycontent/7', [], null, []];
         yield 'forms get' => [FormsService::class, 'get', [9], 'GET', 'v3/forms/9', [], null, []];
         yield 'forms by group' => [FormsService::class, 'byGroup', [21], 'GET', 'v3/groups/21/forms', [], null, []];
         yield 'forms create from template' => [FormsService::class, 'createFromTemplate', [21, new FormTemplateRequest('doi', 'DOI')], 'POST', 'v3/forms/21/createfromtemplate/doi', [], ['name' => 'DOI'], []];
@@ -102,19 +106,216 @@ final class ExpandedServicesTest extends TestCase
         yield 'stats group' => [StatsService::class, 'group', [21], 'GET', 'v3/groups/21/stats', [], null, []];
         yield 'clients payment plan' => [ClientsService::class, 'paymentPlan', [7], 'GET', 'v3/clients/7/plan', [], null, []];
         yield 'clients users' => [ClientsService::class, 'users', [7], 'GET', 'v3/clients/7/users', [], null, []];
-        yield 'debug validate' => [DebugService::class, 'validate', [], 'GET', 'v3/debug/validate', [], null, []];
         yield 'debug whoami' => [DebugService::class, 'whoami', [], 'GET', 'v3/debug/whoami', [], null, []];
-        yield 'sync settings update' => [SyncSettingsService::class, 'update', [new SyncSettingsRequest(['interval' => 'immediate'])], 'POST', 'v3/oauth/settings', [], ['interval' => 'immediate'], []];
         yield 'reports get' => [ReportsService::class, 'get', [9], 'GET', 'v3/reports/9', [], null, []];
         yield 'groups create' => [GroupsService::class, 'create', [new GroupRequest('Newsletter')], 'POST', 'v3/groups', [], ['name' => 'Newsletter', 'backup' => false, 'locked' => false, 'receiver_info' => ''], ['id' => 1, 'name' => 'Newsletter']];
         yield 'receivers upsert plus' => [ReceiversService::class, 'upsertPlus', [21, [new ReceiverRequest('a@example.com')]], 'POST', 'v3/groups/21/receivers/upsertplus', [], [['email' => 'a@example.com']], []];
-        yield 'receivers delete' => [ReceiversService::class, 'delete', ['a@example.com'], 'DELETE', 'v3/receivers/a@example.com', [], null, []];
         yield 'receivers delete batch' => [ReceiversService::class, 'deleteBatch', [['a@example.com']], 'POST', 'v3/receivers/delete', [], ['receivers' => ['a@example.com']], []];
         yield 'receivers blacklist' => [ReceiversService::class, 'blacklist', [new BlacklistRequest('a@example.com', 21)], 'POST', 'v3/blacklist', [], ['email' => 'a@example.com', 'group_id' => 21], []];
-        yield 'receivers whitelist' => [ReceiversService::class, 'whitelist', ['a@example.com'], 'DELETE', 'v3/blacklist/a@example.com', [], null, []];
         yield 'receivers validate blacklist' => [ReceiversService::class, 'validateBlacklist', [21, ['a@example.com']], 'POST', 'v3/blacklist/validate', [], ['emails' => ['a@example.com'], 'group_id' => 21, 'invert' => true], []];
         yield 'receivers filter by email' => [ReceiversService::class, 'filterByEmail', [21, 'a@example.com'], 'POST', 'v3/receivers/filter', [], ['groups' => [21], 'rules' => [['field' => 'email', 'logic' => 'eq', 'condition' => 'a@example.com']]], []];
         yield 'receivers get from group' => [ReceiversService::class, 'getFromGroup', [21, 7], 'GET', 'v3/groups/21/receivers/7', [], null, ['id' => 7, 'email' => 'a@example.com']];
+    }
+
+    /** @param array<int, mixed> $arguments */
+    #[DataProvider('deleteEndpointProvider')]
+    public function testDeleteEndpointsAcceptJsonTrue(string $serviceClass, string $serviceMethod, array $arguments, string $uri): void {
+        $requestor = $this->createMock(ApiRequestorInterface::class);
+        $requestor->expects(self::once())
+            ->method('requestScalar')
+            ->with('DELETE', $uri)
+            ->willReturn(true);
+
+        $service = new $serviceClass($requestor);
+        $service->{$serviceMethod}(...$arguments);
+    }
+
+    /** @param array<int, mixed> $arguments */
+    #[DataProvider('deleteEndpointProvider')]
+    public function testDeleteEndpointsRejectJsonFalse(string $serviceClass, string $serviceMethod, array $arguments): void {
+        $requestor = $this->createStub(ApiRequestorInterface::class);
+        $requestor->method('requestScalar')->willReturn(false);
+
+        $this->expectException(CleverReachException::class);
+        (new $serviceClass($requestor))->{$serviceMethod}(...$arguments);
+    }
+
+    /** @param array<int, mixed> $arguments */
+    #[DataProvider('deleteEndpointProvider')]
+    public function testDeleteEndpointsHandleHttpResponses(string $serviceClass, string $serviceMethod, array $arguments): void {
+        $factory = new Psr17Factory();
+        $httpClient = new MockClient($factory);
+        $httpClient->addResponse(new Response(200, ['Content-Type' => 'application/json'], 'true'));
+        $httpClient->addResponse(new Response(404, ['Content-Type' => 'application/json'], '{"error":"not found"}'));
+        $httpClient->addResponse(new Response(403, ['Content-Type' => 'application/json'], '{"error":"invalid scope"}'));
+        $service = new $serviceClass(new ApiRequestor('token', 'https://rest.cleverreach.com/', $httpClient, $factory, $factory));
+
+        $service->{$serviceMethod}(...$arguments);
+        self::assertSame('DELETE', $httpClient->getLastRequest()->getMethod());
+
+        try {
+            $service->{$serviceMethod}(...$arguments);
+            self::fail('Expected a 404 response to be reported.');
+        } catch (ResourceNotFoundException $exception) {
+            self::assertSame(404, $exception->statusCode());
+        }
+
+        try {
+            $service->{$serviceMethod}(...$arguments);
+            self::fail('Expected a 403 response to be reported.');
+        } catch (CleverReachException $exception) {
+            self::assertSame(403, $exception->statusCode());
+            self::assertSame('invalid scope', $exception->getMessage());
+        }
+    }
+
+    /** @return iterable<string, array<int, mixed>> */
+    public static function deleteEndpointProvider(): iterable {
+        yield 'segments delete' => [SegmentsService::class, 'delete', [21, 7], 'v3/groups/21/filters/7'];
+        yield 'dynamic content delete' => [DynamicContentService::class, 'delete', [7], 'v3/mycontent/7'];
+        yield 'receivers delete' => [ReceiversService::class, 'delete', ['a@example.com'], 'v3/receivers/a@example.com'];
+        yield 'receivers whitelist' => [ReceiversService::class, 'whitelist', ['a@example.com'], 'v3/blacklist/a@example.com'];
+        yield 'attributes delete' => [AttributesService::class, 'delete', [7], 'v3/attributes/7'];
+    }
+
+    #[DataProvider('validateResponseProvider')]
+    public function testValidateMapsApiResponses(mixed $response, bool $valid): void {
+        $requestor = $this->createMock(ApiRequestorInterface::class);
+        $requestor->expects(self::once())
+            ->method('requestScalar')
+            ->with('GET', 'v3/debug/validate')
+            ->willReturn($response);
+
+        self::assertSame($valid, (new DebugService($requestor))->validate()->valid);
+    }
+
+    /** @return iterable<string, array{mixed, bool}> */
+    public static function validateResponseProvider(): iterable {
+        yield 'json true' => [true, true];
+        yield 'json false' => [false, false];
+        yield 'object' => [['valid' => true], true];
+        yield 'json string true' => ['true', true];
+    }
+
+    #[DataProvider('validateInvalidStringProvider')]
+    public function testValidateRejectsOtherStringResponses(string $response): void {
+        $requestor = $this->createStub(ApiRequestorInterface::class);
+        $requestor->method('requestScalar')->willReturn($response);
+
+        $this->expectException(CleverReachException::class);
+        $this->expectExceptionMessage('Unexpected response format from CleverReach API.');
+        (new DebugService($requestor))->validate();
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function validateInvalidStringProvider(): iterable {
+        yield 'arbitrary' => ['yes'];
+        yield 'uppercase' => ['TRUE'];
+        yield 'undocumented false string' => ['false'];
+    }
+
+    #[DataProvider('validateRawBodyProvider')]
+    public function testValidateMapsRawHttpBodies(string $body, bool $valid): void {
+        $factory = new Psr17Factory();
+        $httpClient = new MockClient($factory);
+        $httpClient->addResponse(new Response(200, ['Content-Type' => 'application/json'], $body));
+        $service = new DebugService(new ApiRequestor('token', 'https://rest.cleverreach.com/', $httpClient, $factory, $factory));
+
+        self::assertSame($valid, $service->validate()->valid);
+        self::assertSame('GET', $httpClient->getLastRequest()->getMethod());
+        self::assertSame('https://rest.cleverreach.com/v3/debug/validate', (string) $httpClient->getLastRequest()->getUri());
+    }
+
+    /** @return iterable<string, array{string, bool}> */
+    public static function validateRawBodyProvider(): iterable {
+        yield 'json string true' => ['"true"', true];
+        yield 'json true' => ['true', true];
+        yield 'json false' => ['false', false];
+        yield 'object' => ['{"valid":true}', true];
+    }
+
+    public function testValidateRejectsAnInvalidRawStringBody(): void {
+        $factory = new Psr17Factory();
+        $httpClient = new MockClient($factory);
+        $httpClient->addResponse(new Response(200, ['Content-Type' => 'application/json'], '"yes"'));
+        $service = new DebugService(new ApiRequestor('token', 'https://rest.cleverreach.com/', $httpClient, $factory, $factory));
+
+        $this->expectException(CleverReachException::class);
+        $this->expectExceptionMessage('Unexpected response format from CleverReach API.');
+        $service->validate();
+    }
+
+    public function testValidatePropagatesHttpErrors(): void {
+        $factory = new Psr17Factory();
+        $httpClient = new MockClient($factory);
+        $httpClient->addResponse(new Response(403, ['Content-Type' => 'application/json'], '{"error":"invalid scope"}'));
+        $service = new DebugService(new ApiRequestor('token', 'https://rest.cleverreach.com/', $httpClient, $factory, $factory));
+
+        try {
+            $service->validate();
+            self::fail('Expected a 403 response to be reported.');
+        } catch (CleverReachException $exception) {
+            self::assertSame(403, $exception->statusCode());
+            self::assertSame('invalid scope', $exception->getMessage());
+        }
+    }
+
+    #[DataProvider('syncSettingsSuccessProvider')]
+    public function testSyncSettingsUpdateAcceptsSuccessResponses(mixed $response): void {
+        $requestor = $this->createMock(ApiRequestorInterface::class);
+        $requestor->expects(self::once())
+            ->method('requestScalar')
+            ->with('POST', 'v3/oauth/settings', [], ['interval' => 'immediate'])
+            ->willReturn($response);
+
+        (new SyncSettingsService($requestor))->update(new SyncSettingsRequest(['interval' => 'immediate']));
+    }
+
+    /** @return iterable<string, array{mixed}> */
+    public static function syncSettingsSuccessProvider(): iterable {
+        yield 'json true' => [true];
+        yield 'empty body' => [[]];
+        yield 'object' => [['interval' => 'immediate']];
+    }
+
+    public function testSyncSettingsUpdateRejectsJsonFalse(): void {
+        $requestor = $this->createStub(ApiRequestorInterface::class);
+        $requestor->method('requestScalar')->willReturn(false);
+
+        $this->expectException(CleverReachException::class);
+        (new SyncSettingsService($requestor))->update(new SyncSettingsRequest(['interval' => 'immediate']));
+    }
+
+    public function testSyncSettingsUpdateHandlesHttpResponses(): void {
+        $factory = new Psr17Factory();
+        $httpClient = new MockClient($factory);
+        $httpClient->addResponse(new Response(200, ['Content-Type' => 'application/json'], 'true'));
+        $httpClient->addResponse(new Response(400, ['Content-Type' => 'application/json'], '{"error":"invalid interval"}'));
+        $httpClient->addResponse(new Response(403, ['Content-Type' => 'application/json'], '{"error":"invalid scope"}'));
+        $service = new SyncSettingsService(new ApiRequestor('token', 'https://rest.cleverreach.com/', $httpClient, $factory, $factory));
+        $settings = new SyncSettingsRequest(['interval' => 'immediate']);
+
+        $service->update($settings);
+        $request = $httpClient->getLastRequest();
+        self::assertSame('POST', $request->getMethod());
+        self::assertSame('https://rest.cleverreach.com/v3/oauth/settings', (string) $request->getUri());
+        self::assertSame('{"interval":"immediate"}', (string) $request->getBody());
+
+        try {
+            $service->update($settings);
+            self::fail('Expected a 400 response to be reported.');
+        } catch (ValidationException $exception) {
+            self::assertSame(400, $exception->statusCode());
+            self::assertSame('invalid interval', $exception->getMessage());
+        }
+
+        try {
+            $service->update($settings);
+            self::fail('Expected a 403 response to be reported.');
+        } catch (CleverReachException $exception) {
+            self::assertSame(403, $exception->statusCode());
+            self::assertSame('invalid scope', $exception->getMessage());
+        }
     }
 
     public function testScalarEndpointMethods(): void {

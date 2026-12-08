@@ -98,6 +98,8 @@ If you are building an app for multiple CleverReach customers, you need to use O
 
 `OAuthHelper` uses `MemoryTokenStorage` by default. Tokens are not persisted across PHP requests or helper instances. For a web application, inject a persistent `TokenStorageInterface` implementation and use the same user-specific storage during the callback and subsequent API requests.
 
+> `FileTokenStorage` saves tokens as plaintext JSON; keep the file outside the web root and restrict filesystem access. Concurrent reads and writes require external synchronization.
+
 ### 1. Generating Login URL
 
 ```php
@@ -295,7 +297,7 @@ The client also exposes services for receiver writes, attributes, segments, dyna
 
 | Service | Coverage |
 | ------- | -------- |
-| `$client->attributes()` | List, create and update global receiver attributes |
+| `$client->attributes()` | List, create, update and delete global receiver attributes |
 | `$client->segments()` | List, create, update and delete group filters |
 | `$client->dynamicContent()` | List, create, update and delete `mycontent` entries |
 | `$client->forms()` | Fetch forms, create forms from templates and send DOI emails |

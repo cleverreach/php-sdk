@@ -30,6 +30,17 @@ abstract class AbstractService
     }
 
     /**
+     * Accepts JSON `true` as well as array/empty bodies, which `request()` accepted before.
+     */
+    protected function requireSuccess(mixed $response, string $message): void {
+        if ($response === true || is_array($response)) {
+            return;
+        }
+
+        throw new CleverReachException($message);
+    }
+
+    /**
      * @param array<string, mixed>|list<array<string, mixed>> $response
      * @return array<string, mixed>
      */

@@ -1,6 +1,8 @@
 # Changelog
 
-## 2.0.0 - 2026-11-20
+## 2.0.0 - 2026-12-08
+
+This release expands typed REST API coverage, adds Flow API support, and unifies API routing.
 
 ### Breaking changes
 
@@ -9,19 +11,28 @@
   - `CleverReach\SDK\Model\ReceiverModel` → `CleverReach\SDK\Model\Receivers\ReceiverModel`
   `CleverReach\SDK\Model\AbstractModel` keeps its namespace.
 - If you implement `ApiRequestorInterface`, add `requestScalar()` alongside `request()`.
-- Include the API prefix in raw `request()` and `requestScalar()` paths. For example, replace `request('GET', 'groups')` with `request('GET', 'v3/groups')`. Flow endpoints can now be called directly with paths such as `flow/flow`.
-- Remove the `/v3/` suffix from custom `baseUri` values. REST v3, Flow, and webhook requests now share that base, including their authentication headers.
+- REST v3, Flow, and webhook requests now share one `baseUri`. Remove `/v3/` from custom base URIs and include the API prefix in raw request paths, for example `v3/groups` instead of `groups`. Paths must be relative; absolute URLs are rejected.
 
 ### Added
 
-- Create groups, insert or update receivers in bulk, delete individual receivers or batches, look up receivers within a group, filter by email, and manage and validate blacklist entries.
-- List, create, and update attributes, segments, and dynamic content. Delete segments and dynamic content.
+- Expanded typed group and receiver operations, including group creation, bulk receiver updates, deletions, lookups, filtering, and blacklist management.
+- Typed services to list, create, update, and delete global attributes, segments, and dynamic content.
 - Fetch forms, list them by group, create them from templates, and send form emails. Create and trigger abandoned-cart automations.
-- List, fetch, create, and delete flows, retrieve their embed code, and send double opt-in confirmation emails.
+- Flow API support to list, fetch, create, and delete flows, retrieve their embed code, and send double opt-in confirmation emails.
 - Fetch group statistics, count receivers by tag, and retrieve mailing reports.
 - Fetch payment plans, active receiver counts, and client users. Ping and validate the API and retrieve current account details.
 - Use `webhookEvents()` to register and delete event webhooks under `/hooks/`, and `syncSettings()` to update OAuth synchronization settings.
-- Use `requestScalar()` to call endpoints returning a single JSON value, such as a count or ping string. `request()` still returns arrays. Both methods take endpoint paths, not absolute URLs.
+- Typed request and response models and model collections for the new services.
+- Use `requestScalar()` to call endpoints returning a single JSON value, such as a count or ping string. `request()` still returns arrays.
+
+### Fixed
+
+- Check OAuth token revocation responses and delete locally stored tokens only after a successful HTTP response.
+- Handle boolean responses for deletion, synchronization settings, and debug validation.
+
+### Documentation
+
+- Correct installation and OAuth examples, and clarify persistent token storage and file-storage precautions.
 
 ## 1.1.0 - 2026-08-04
 
