@@ -4,32 +4,40 @@ declare(strict_types=1);
 
 namespace CleverReach\SDK\Service;
 
-use CleverReach\SDK\Http\ApiRequestorInterface;
 use CleverReach\SDK\Collection\ModelCollection;
-use CleverReach\SDK\Http\ScalarApiRequestorInterface;
+use CleverReach\SDK\Exception\CleverReachException;
+use CleverReach\SDK\Http\ApiRequestorInterface;
 use CleverReach\SDK\Model\AbstractModel;
-use LogicException;
 
 abstract class AbstractService
 {
     public function __construct(protected readonly ApiRequestorInterface $requestor) {
     }
 
-    /**
-     * @param array<string, null|scalar> $query
-     * @param null|array<string, mixed>|list<array<string, mixed>> $json
-     */
-    protected function requestScalar(
-        string $method,
-        string $uri,
-        array $query = [],
-        ?array $json = null
-    ): mixed {
-        if (!$this->requestor instanceof ScalarApiRequestorInterface) {
-            throw new LogicException('The configured requestor does not support scalar responses.');
+    protected function requireInteger(mixed $value): int {
+        if (is_int($value)) {
+            return $value;
         }
 
-        return $this->requestor->requestScalar($method, $uri, $query, $json);
+        if (is_string($value)) {
+            $integer = filter_var($value, FILTER_VALIDATE_INT);
+            if ($integer !== false) {
+                return $integer;
+            }
+        }
+
+        throw new CleverReachException('Expected an integer response from CleverReach API.');
+    }
+
+    /**
+     * Accepts JSON `true` as well as array/empty bodies, which `request()` accepted before.
+     */
+    protected function requireSuccess(mixed $response, string $message): void {
+        if ($response === true || is_array($response)) {
+            return;
+        }
+
+        throw new CleverReachException($message);
     }
 
     /**

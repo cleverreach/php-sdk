@@ -6,8 +6,8 @@ namespace CleverReach\SDK\Service;
 
 use CleverReach\SDK\Collection\GroupCollection;
 use CleverReach\SDK\Collection\ReceiverCollection;
-use CleverReach\SDK\Model\GroupModel;
-use CleverReach\SDK\Model\GroupRequest;
+use CleverReach\SDK\Model\Groups\GroupModel;
+use CleverReach\SDK\Model\Groups\GroupRequest;
 use CleverReach\SDK\Enum\GroupSortField;
 use CleverReach\SDK\Enum\ReceiverType;
 use CleverReach\SDK\Enum\SortOrder;
@@ -24,7 +24,7 @@ final class GroupsService extends AbstractService
      * @throws CleverReachException
      */
     public function get(int $id): GroupModel {
-        $response = $this->requestor->request('GET', "groups/{$id}");
+        $response = $this->requestor->request('GET', "v3/groups/{$id}");
 
         if (array_is_list($response)) {
             if (empty($response)) {
@@ -39,7 +39,7 @@ final class GroupsService extends AbstractService
     }
 
     public function create(GroupRequest $group): GroupModel {
-        $response = $this->requestor->request('POST', 'groups', [], $group->toArray());
+        $response = $this->requestor->request('POST', 'v3/groups', [], $group->toArray());
 
         if (array_is_list($response)) {
             $response = $response[0] ?? [];
@@ -62,7 +62,7 @@ final class GroupsService extends AbstractService
         ?GroupSortField $order = null,
         ?SortOrder $direction = null
     ): GroupCollection {
-        $response = $this->requestor->request('GET', 'groups', [
+        $response = $this->requestor->request('GET', 'v3/groups', [
             'order' => $order ? trim("{$order->value} {$direction?->value}") : null,
         ]);
 
@@ -99,7 +99,7 @@ final class GroupsService extends AbstractService
         ?string $orderBy = null,
         ?SortOrder $orderDirection = null,
     ): ReceiverCollection {
-        $response = $this->requestor->request('GET', "groups/{$groupId}/receivers", [
+        $response = $this->requestor->request('GET', "v3/groups/{$groupId}/receivers", [
             'page' => $page,
             'pagesize' => $pageSize,
             'type' => $type?->value,

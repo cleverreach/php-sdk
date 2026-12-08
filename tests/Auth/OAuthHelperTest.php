@@ -245,11 +245,35 @@ final class OAuthHelperTest extends TestCase
         $this->httpClient->expects(self::once())
             ->method('sendRequest')
             ->with($this->request)
+            ->willReturn($this->response)
         ;
 
+        $this->response->method('getStatusCode')->willReturn(204);
         $this->storage->expects(self::once())->method('delete');
 
         $this->helper->revokeToken('dummy_token');
+    }
+
+    public function testRevokeTokenDoesNotClearStorageWhenServerRejectsRequest(): void {
+        $this->requestFactory->method('createRequest')->willReturn($this->request);
+        $this->request->method('withHeader')->willReturnSelf();
+        $this->response->method('getStatusCode')->willReturn(500);
+        $this->response->method('getBody')->willReturn($this->responseBody);
+        $this->responseBody->method('__toString')->willReturn('revocation failed');
+        $this->httpClient->expects(self::once())
+            ->method('sendRequest')
+            ->willReturn($this->response)
+        ;
+        $this->storage->expects(self::never())->method('delete');
+
+        try {
+            $this->helper->revokeToken('dummy_token');
+            self::fail('Expected CleverReachAuthException was not thrown.');
+        } catch (CleverReachAuthException $exception) {
+            self::assertSame('Token revocation failed with HTTP 500.', $exception->getMessage());
+            self::assertSame(500, $exception->statusCode());
+            self::assertSame('revocation failed', $exception->responseBody());
+        }
     }
 
     public function testRevokeTokenWrapsClientException(): void {

@@ -11,7 +11,7 @@ use CleverReach\SDK\Enum\ReceiverType;
 use CleverReach\SDK\Enum\SortOrder;
 use CleverReach\SDK\Exception\ResourceNotFoundException;
 use CleverReach\SDK\Http\ApiRequestorInterface;
-use CleverReach\SDK\Model\GroupModel;
+use CleverReach\SDK\Model\Groups\GroupModel;
 use CleverReach\SDK\Service\GroupsService;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -36,7 +36,7 @@ final class GroupsServiceTest extends TestCase
         $this->requestor
             ->expects(self::once())
             ->method('request')
-            ->with('GET', 'groups/'.self::GROUP_ID)
+            ->with('GET', 'v3/groups/'.self::GROUP_ID)
             ->willReturn(['id' => self::GROUP_ID, 'name' => 'Newsletter List'])
         ;
 
@@ -75,7 +75,7 @@ final class GroupsServiceTest extends TestCase
         $this->requestor
             ->expects(self::once())
             ->method('request')
-            ->with('GET', 'groups', ['order' => null])
+            ->with('GET', 'v3/groups', ['order' => null])
             ->willReturn([
                 ['id' => 1, 'name' => 'First List'],
                 ['id' => 2, 'name' => 'Second List'],
@@ -93,7 +93,7 @@ final class GroupsServiceTest extends TestCase
         $this->requestor
             ->expects(self::once())
             ->method('request')
-            ->with('GET', 'groups', ['order' => 'created DESC'])
+            ->with('GET', 'v3/groups', ['order' => 'created DESC'])
             ->willReturn([])
         ;
 
@@ -116,7 +116,7 @@ final class GroupsServiceTest extends TestCase
             ->method('request')
             ->with(
                 'GET',
-                'groups/'.self::GROUP_ID.'/receivers',
+                'v3/groups/'.self::GROUP_ID.'/receivers',
                 [
                     'page' => 0,
                     'pagesize' => 50,
@@ -145,7 +145,7 @@ final class GroupsServiceTest extends TestCase
             ->method('request')
             ->with(
                 'GET',
-                'groups/'.self::GROUP_ID.'/receivers',
+                'v3/groups/'.self::GROUP_ID.'/receivers',
                 [
                     'page' => 2,
                     'pagesize' => 10,

@@ -7,6 +7,8 @@
 A lightweight PHP SDK for the [CleverReach REST API](https://developers.cleverreach.com/).
 Built on PSR-18 / PSR-17 interfaces
 
+[Changelog](./CHANGELOG.md)
+
 ---
 
 ## Table of Contents
@@ -80,7 +82,7 @@ foreach ($groups as $group) {
 }
 
 // Alternatively, via raw request (returns arrays):
-// $groupsArray = $client->request('GET', 'groups');
+// $groupsArray = $client->request('GET', 'v3/groups');
 // echo $groupsArray[0]['name'];
 ```
 
@@ -93,6 +95,10 @@ That's it. The SDK handles authentication, JSON encoding/decoding, and error map
 ## OAuth 2.0 Flow
 
 If you are building an app for multiple CleverReach customers, you need to use OAuth 2.0 instead of a rigid, static API token. The SDK provides an `OAuthHelper` to manage the complete authorization flow including strict CSRF validation (state checking) and automatic token-refresh routines.
+
+`OAuthHelper` uses `MemoryTokenStorage` by default. Tokens are not persisted across PHP requests or helper instances. For a web application, inject a persistent `TokenStorageInterface` implementation and use the same user-specific storage during the callback and subsequent API requests.
+
+> `FileTokenStorage` saves tokens as plaintext JSON; keep the file outside the web root and restrict filesystem access. Concurrent reads and writes require external synchronization.
 
 ### 1. Generating Login URL
 
@@ -115,7 +121,7 @@ exit;
 
 ### 2. Handling the Callback
 
-When CleverReach redirects the user back to your `redirect_uri` (e.g., `callback`), exchange the `code` for fully managed tokens. The SDK saves them per default on disk (`FileTokenStorage`), but you can inject a custom `TokenStorageInterface` to use Redis or Eloquent.
+When CleverReach redirects the user back to your `redirect_uri` (e.g., `callback`), exchange the `code` for tokens. The callback must use a persistent storage adapter keyed to the currently logged-in user; otherwise the tokens will only remain in memory for that PHP request.
 
 > **Pro Tip:** The SDK does NOT map tokens to users automatically (to remain agnostic). In a multi-user environment, implement the `TokenStorageInterface` to link the stored `Tokens` to the currently logged-in user in your database.
 
@@ -125,8 +131,14 @@ use CleverReach\SDK\Auth\OAuthHelper;
 
 session_start();
 
-// Make sure to construct the helper with exactly your credentials
-$oauthHelper = new OAuthHelper('YOUR_CLIENT_ID', 'YOUR_CLIENT_SECRET', 'https://your-domain.com/callback');
+// Implement this adapter as shown in "Custom Token Storage" below.
+$storage = new MyDatabaseTokenStorage((int) $_SESSION['user_id']);
+$oauthHelper = new OAuthHelper(
+    'YOUR_CLIENT_ID',
+    'YOUR_CLIENT_SECRET',
+    'https://your-domain.com/callback',
+    $storage
+);
 
 try {
     $expectedState = $_SESSION['oauth_state'] ?? '';
@@ -136,7 +148,7 @@ try {
     // Exchanges the code and validates the returned state against the session value
     $tokens = $oauthHelper->exchangeCodeForToken($code, $receivedState, $expectedState);
 
-    echo "Login success! Tokens cached.";
+    echo "Login success! Tokens stored by the configured adapter.";
 } catch (CleverReachAuthException $e) {
     die("Authorization failed: " . $e->getMessage());
 }
@@ -144,7 +156,7 @@ try {
 
 ### Custom Token Storage (Database/Redis)
 
-For multi-tenant applications, you should write your own storage adapter by implementing the `TokenStorageInterface`. This allows you to persistently store and retrieve the tokens based on your system's user ID.
+For multi-tenant applications, write a storage adapter by implementing `TokenStorageInterface`. Persist and retrieve tokens by your system's user ID, and construct the helper with that same adapter on the callback and every later request.
 
 ```php
 use CleverReach\SDK\Auth\Storage\TokenStorageInterface;
@@ -176,7 +188,7 @@ $oauthHelper = new OAuthHelper('CLIENT_ID', 'SECRET', 'CALLBACK', $storage);
 
 ### 3. API Requests with OAuth
 
-Hook the `OAuthHelper` into your client. It acts as a `TokenProvider` and will autonomously fetch or refresh access tokens prior to any endpoint requests.
+Hook the `OAuthHelper` into your client. It acts as a `TokenProvider` and will autonomously fetch or refresh access tokens prior to any endpoint requests. In a multi-request application, recreate the helper with the user's persistent storage before setting it as the provider.
 
 ```php
 use CleverReach\SDK\CleverReachClient;
@@ -241,7 +253,6 @@ echo $group->name;
 ### Receivers (via group)
 
 ```php
-use CleverReach\SDK\Enum\ReceiverSortField;
 use CleverReach\SDK\Enum\ReceiverType;
 use CleverReach\SDK\Enum\SortOrder;
 
@@ -253,7 +264,7 @@ $receivers = $client->groups()->getReceivers(
     page: 0,
     pageSize: 100,
     type: ReceiverType::Active,
-    orderBy: ReceiverSortField::Email,
+    orderBy: 'email',
     orderDirection: SortOrder::Ascending
 );
 
@@ -286,23 +297,26 @@ The client also exposes services for receiver writes, attributes, segments, dyna
 
 | Service | Coverage |
 | ------- | -------- |
-| `$client->attributes()` | List, create and update global receiver attributes |
+| `$client->attributes()` | List, create, update and delete global receiver attributes |
 | `$client->segments()` | List, create, update and delete group filters |
 | `$client->dynamicContent()` | List, create, update and delete `mycontent` entries |
 | `$client->forms()` | Fetch forms, create forms from templates and send DOI emails |
 | `$client->automation()` | Create and trigger abandoned-cart automations |
 | `$client->webhookEvents()` | Register and delete event webhooks |
+| `$client->flows()` | List, fetch, create, delete, and embed flows; send confirmation emails |
 | `$client->stats()` | Group statistics and receiver counts by tag |
 | `$client->clients()` | Payment plans, receiver counts and client users |
 | `$client->debug()` | API ping, validation and current account information |
 | `$client->syncSettings()` | Update OAuth synchronization settings |
 | `$client->reports()` | Fetch mailing reports |
 
+The [Flow API](https://rest.cleverreach.com/flow/swagger.json) uses the `/flow/` prefix and requires the `forms` scope for OAuth tokens.
+
 Receiver write and blacklist operations are available through `$client->receivers()`:
 
 ```php
-use CleverReach\SDK\Model\BlacklistRequest;
-use CleverReach\SDK\Model\ReceiverRequest;
+use CleverReach\SDK\Model\Receivers\BlacklistRequest;
+use CleverReach\SDK\Model\Receivers\ReceiverRequest;
 
 $client->receivers()->upsertPlus(123, [
     new ReceiverRequest(
@@ -321,8 +335,8 @@ $client->receivers()->whitelist('jane@example.com');
 Create a group or an abandoned-cart automation:
 
 ```php
-use CleverReach\SDK\Model\AbandonedCartAutomationRequest;
-use CleverReach\SDK\Model\GroupRequest;
+use CleverReach\SDK\Model\Automation\AbandonedCartAutomationRequest;
+use CleverReach\SDK\Model\Groups\GroupRequest;
 
 $group = $client->groups()->create(new GroupRequest('Newsletter'));
 
@@ -342,7 +356,7 @@ $pong = $client->debug()->ping();
 $count = $client->stats()->countByTag('JTLShop-Special.Subscriber', 123);
 
 // Equivalent raw access:
-$count = $client->requestScalar('GET', 'tags/count', [
+$count = $client->requestScalar('GET', 'v3/tags/count', [
     'tag' => 'JTLShop-Special.Subscriber',
     'group_id' => 123,
 ]);
@@ -389,7 +403,7 @@ try {
 
 ## Raw API Access
 
-All requests go through the single `request()` method:
+Use `request()` for direct calls to endpoints returning JSON objects or arrays:
 
 ```php
 request(string $method, string $endpoint, array $query = [], ?array $json = null): array
@@ -398,20 +412,24 @@ request(string $method, string $endpoint, array $query = [], ?array $json = null
 | Parameter   | Type          | Description                                         |
 | ----------- | ------------- | --------------------------------------------------- |
 | `$method`   | `string`      | HTTP verb: `GET`, `POST`, `PUT`, `DELETE`           |
-| `$endpoint` | `string`      | Path relative to `https://rest.cleverreach.com/v3/` or an absolute URL, for example for webhooks |
+| `$endpoint` | `string`      | Path relative to `baseUri`, including the API prefix (e.g. `v3/groups` or `flow/flow`). Absolute URLs are not accepted. |
 | `$query`    | `array`       | URL query parameters (`null` values are ignored)    |
 | `$json`     | `array\|null` | Request body, JSON-encoded automatically            |
 
 Returns `array` – either an associative array (single object) or a list of associative arrays.
+
+Use `$client->webhookEvents()` and `$client->flows()` for typed access, or call the corresponding endpoints directly. Both styles use the same `baseUri`.
 
 ### Example: Custom Endpoint
 
 If an endpoint is not yet covered by the typed services, you can easily call it directly:
 
 ```php
+$flows = $client->request('GET', 'flow/flow');
+
 $response = $client->request(
     'POST',
-    'some/custom/endpoint',
+    'v3/some/custom/endpoint',
     ['query_param' => 'value'],
     ['json_key' => 'json_value']
 );
@@ -438,7 +456,7 @@ use CleverReach\SDK\CleverReachClient;
 
 $client = new CleverReachClient(
     apiToken:        'YOUR_API_TOKEN',
-    baseUri:         'https://rest.cleverreach.com/v3/', // optional, this is the default
+    baseUri:         'https://rest.cleverreach.com/', // optional, shared by REST v3, Flow and webhooks
     httpClient:      $myPsr18Client,
     requestFactory:  $myPsr17RequestFactory,
     streamFactory:   $myPsr17StreamFactory,

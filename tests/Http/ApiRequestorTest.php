@@ -12,6 +12,7 @@ use CleverReach\SDK\Exception\ResourceNotFoundException;
 use CleverReach\SDK\Exception\ValidationException;
 use CleverReach\SDK\Http\ApiRequestor;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Client\ClientExceptionInterface;
@@ -71,21 +72,20 @@ final class ApiRequestorTest extends TestCase
         self::assertSame(['result' => 'ok'], $result);
     }
 
-    public function testAbsoluteWebhookUrlBypassesV3BasePath(): void {
-        $this->requestFactory
-            ->expects(self::once())
-            ->method('createRequest')
-            ->with('POST', 'https://rest.cleverreach.com/hooks/eventhook')
-            ->willReturn($this->request);
-        $this->request->method('withHeader')->willReturnSelf();
-        $this->httpClient->method('sendRequest')->willReturn($this->response);
-        $this->response->method('getStatusCode')->willReturn(200);
-        $this->response->method('getBody')->willReturn($this->responseBody);
-        $this->responseBody->method('__toString')->willReturn('[]');
+    #[DataProvider('urlEndpoints')]
+    public function testUrlEndpointsAreRejectedBeforeSending(string $endpoint): void {
+        $this->requestFactory->expects(self::never())->method('createRequest');
+        $this->httpClient->expects(self::never())->method('sendRequest');
 
-        $result = $this->makeRequestor()->request('POST', 'https://rest.cleverreach.com/hooks/eventhook');
+        $this->expectException(\InvalidArgumentException::class);
+        $this->makeRequestor()->request('POST', $endpoint);
+    }
 
-        self::assertSame([], $result);
+    /** @return iterable<string, array{string}> */
+    public static function urlEndpoints(): iterable {
+        yield 'official absolute URL' => ['https://rest.cleverreach.com/hooks/eventhook'];
+        yield 'external absolute URL' => ['https://example.test/hooks/eventhook'];
+        yield 'network-path reference' => ['//example.test/hooks/eventhook'];
     }
 
     public function testRequestSendsJsonPayloadWhenProvided(): void {

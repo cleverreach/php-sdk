@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace CleverReach\SDK\Collection;
 
-use CleverReach\SDK\Model\GroupModel;
+use CleverReach\SDK\Model\Groups\GroupModel;
 
 /**
  * @extends AbstractCollection<GroupModel>

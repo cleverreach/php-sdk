@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace CleverReach\SDK\Service;
 
-use CleverReach\SDK\Model\AbandonedCartAutomationRequest;
-use CleverReach\SDK\Model\AbandonedCartTriggerRequest;
-use CleverReach\SDK\Model\AutomationModel;
+use CleverReach\SDK\Model\Automation\AbandonedCartAutomationRequest;
+use CleverReach\SDK\Model\Automation\AbandonedCartTriggerRequest;
+use CleverReach\SDK\Model\Automation\AutomationModel;
 
 final class AutomationService extends AbstractService
 {
     public function createAbandonedCart(AbandonedCartAutomationRequest $automation): AutomationModel {
         $response = $this->requestor->request(
             'POST',
-            'automation/createfromtemplate/abandonedcart',
+            'v3/automation/createfromtemplate/abandonedcart',
             [],
             $automation->toArray()
         );
@@ -22,6 +22,6 @@ final class AutomationService extends AbstractService
     }
 
     public function triggerAbandonedCart(AbandonedCartTriggerRequest $trigger): int {
-        return (int)$this->requestScalar('POST', 'trigger/abandonedcart', [], $trigger->toArray());
+        return $this->requireInteger($this->requestor->requestScalar('POST', 'v3/trigger/abandonedcart', [], $trigger->toArray()));
     }
 }

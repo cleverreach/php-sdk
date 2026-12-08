@@ -14,6 +14,7 @@ use CleverReach\SDK\Service\AutomationService;
 use CleverReach\SDK\Service\ClientsService;
 use CleverReach\SDK\Service\DebugService;
 use CleverReach\SDK\Service\DynamicContentService;
+use CleverReach\SDK\Service\FlowsService;
 use CleverReach\SDK\Service\FormsService;
 use CleverReach\SDK\Service\GroupsService;
 use CleverReach\SDK\Service\ReceiversService;
@@ -48,7 +49,7 @@ use Psr\Http\Message\StreamFactoryInterface;
  * $receiver = $client->receivers()->get('jane@example.com');
  *
  * // Raw access for any endpoint
- * $stats = $client->request('GET', "groups/{$id}/stats");
+ * $stats = $client->request('GET', "v3/groups/{$id}/stats");
  * ```
  *
  * @throws AuthenticationException    When the API token is invalid or missing
@@ -62,6 +63,7 @@ final class CleverReachClient
     private ?ClientsService $clientsService = null;
     private ?DebugService $debugService = null;
     private ?DynamicContentService $dynamicContentService = null;
+    private ?FlowsService $flowsService = null;
     private ?FormsService $formsService = null;
     private ?GroupsService $groupsService = null;
     private ?ReceiversService $receiversService = null;
@@ -73,7 +75,7 @@ final class CleverReachClient
 
     public function __construct(
         string $apiToken = '',
-        string $baseUri = 'https://rest.cleverreach.com/v3/',
+        string $baseUri = 'https://rest.cleverreach.com/',
         ?ClientInterface $httpClient = null,
         ?RequestFactoryInterface $requestFactory = null,
         ?StreamFactoryInterface $streamFactory = null
@@ -96,7 +98,7 @@ final class CleverReachClient
     }
 
     /**
-     * Sends a raw request to any CleverReach API endpoint.
+     * Sends a raw request to a path relative to the configured base URI.
      *
      * Useful for endpoints not yet covered by a dedicated service method.
      *
@@ -140,6 +142,10 @@ final class CleverReachClient
 
     public function dynamicContent(): DynamicContentService {
         return $this->dynamicContentService ??= new DynamicContentService($this->requestor);
+    }
+
+    public function flows(): FlowsService {
+        return $this->flowsService ??= new FlowsService($this->requestor);
     }
 
     public function forms(): FormsService {

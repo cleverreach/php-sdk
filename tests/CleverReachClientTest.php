@@ -6,8 +6,11 @@ namespace CleverReach\Tests;
 
 use CleverReach\SDK\Auth\TokenProviderInterface;
 use CleverReach\SDK\CleverReachClient;
+use CleverReach\SDK\Model\WebhookEvents\WebhookEventRequest;
 use CleverReach\SDK\Service\GroupsService;
 use CleverReach\SDK\Service\ReceiversService;
+use Nyholm\Psr7\Factory\Psr17Factory;
+use Nyholm\Psr7\Response;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Client\ClientInterface;
@@ -62,13 +65,13 @@ final class CleverReachClientTest extends TestCase
 
         $client = new CleverReachClient(
             'token',
-            'https://rest.cleverreach.com/v3/',
+            'https://rest.cleverreach.com/',
             $httpClient,
             $requestFactory,
             $streamFactory
         );
 
-        $result = $client->request('POST', 'groups/42/receivers', [], ['email' => 'dev@example.com']);
+        $result = $client->request('POST', 'v3/groups/42/receivers', [], ['email' => 'dev@example.com']);
 
         self::assertSame(['ok' => true], $result);
     }
@@ -80,7 +83,7 @@ final class CleverReachClientTest extends TestCase
 
         $client = new CleverReachClient(
             'token',
-            'https://rest.cleverreach.com/v3/',
+            'https://rest.cleverreach.com/',
             $httpClient,
             $requestFactory,
             $streamFactory
@@ -97,23 +100,45 @@ final class CleverReachClientTest extends TestCase
         self::assertSame($receiversFirst, $client->receivers());
     }
 
-    public function testSetTokenProviderDelegatesToApiRequestor(): void {
+    public function testAllApiFamiliesShareTheBaseUriAndTokenProvider(): void {
         $httpClient = $this->createMock(ClientInterface::class);
-        $requestFactory = $this->createMock(RequestFactoryInterface::class);
-        $streamFactory = $this->createMock(StreamFactoryInterface::class);
+        $factory = new Psr17Factory();
+        $client = new CleverReachClient('initial_token', 'https://api.example.test/proxy/', $httpClient, $factory, $factory);
+        $webhooks = $client->webhookEvents();
+        $sent = [];
+        $httpClient->expects(self::exactly(4))
+            ->method('sendRequest')
+            ->willReturnCallback(static function (RequestInterface $request) use (&$sent): ResponseInterface {
+                $sent[] = [$request->getMethod(), (string) $request->getUri(), $request->getHeaderLine('Authorization')];
 
-        $client = new CleverReachClient(
-            'initial_token',
-            'https://rest.cleverreach.com/v3/',
-            $httpClient,
-            $requestFactory,
-            $streamFactory
-        );
+                return new Response(200, [], '{"call_token":"registered"}');
+            })
+        ;
 
-        $provider = $this->createMock(TokenProviderInterface::class);
-
-        // the provider receives setting
+        $provider = $this->createStub(TokenProviderInterface::class);
+        $provider->method('getAccessToken')->willReturn('oauth_token');
         $client->setTokenProvider($provider);
-        $this->expectNotToPerformAssertions();
+
+        $client->request('GET', '/v3/groups');
+        $client->flows()->all();
+        $webhooks->register(new WebhookEventRequest('https://example.test/hook', 'automation', '21', 'token'));
+        $webhooks->delete('21', 'order/created');
+
+        self::assertSame([
+            ['GET', 'https://api.example.test/proxy/v3/groups', 'Bearer oauth_token'],
+            ['GET', 'https://api.example.test/proxy/flow/flow', 'Bearer oauth_token'],
+            ['POST', 'https://api.example.test/proxy/hooks/eventhook', 'Bearer oauth_token'],
+            ['DELETE', 'https://api.example.test/proxy/hooks/eventhook/order%2Fcreated?condition=21', 'Bearer oauth_token'],
+        ], $sent);
+    }
+
+    public function testRawRequestRejectsAbsoluteEndpoints(): void {
+        $httpClient = $this->createMock(ClientInterface::class);
+        $httpClient->expects(self::never())->method('sendRequest');
+        $factory = new Psr17Factory();
+        $client = new CleverReachClient(apiToken: 'token', httpClient: $httpClient, requestFactory: $factory, streamFactory: $factory);
+
+        $this->expectException(\InvalidArgumentException::class);
+        $client->request('GET', 'https://example.test/groups');
     }
 }

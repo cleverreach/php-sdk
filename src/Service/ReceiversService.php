@@ -7,10 +7,10 @@ namespace CleverReach\SDK\Service;
 use CleverReach\SDK\Collection\ModelCollection;
 use CleverReach\SDK\Exception\CleverReachException;
 use CleverReach\SDK\Exception\ResourceNotFoundException;
-use CleverReach\SDK\Model\BlacklistRequest;
-use CleverReach\SDK\Model\BlacklistValidationModel;
-use CleverReach\SDK\Model\ReceiverModel;
-use CleverReach\SDK\Model\ReceiverRequest;
+use CleverReach\SDK\Model\Receivers\BlacklistRequest;
+use CleverReach\SDK\Model\Receivers\BlacklistValidationModel;
+use CleverReach\SDK\Model\Receivers\ReceiverModel;
+use CleverReach\SDK\Model\Receivers\ReceiverRequest;
 
 final class ReceiversService extends AbstractService
 {
@@ -21,7 +21,7 @@ final class ReceiversService extends AbstractService
      */
     public function get(int|string $id, ?int $groupId = null): ReceiverModel {
         $encodedId = $this->encodeReceiverId($id);
-        $response = $this->requestor->request('GET', "receivers/{$encodedId}", [
+        $response = $this->requestor->request('GET', "v3/receivers/{$encodedId}", [
             'group_id' => $groupId,
         ]);
 
@@ -49,7 +49,7 @@ final class ReceiversService extends AbstractService
             static fn (ReceiverRequest $receiver): array => $receiver->toArray(),
             $receivers
         );
-        $response = $this->requestor->request('POST', "groups/{$groupId}/receivers/upsertplus", [], $payload);
+        $response = $this->requestor->request('POST', "v3/groups/{$groupId}/receivers/upsertplus", [], $payload);
         if (!array_is_list($response)) {
             $response = [$response];
         }
@@ -58,25 +58,31 @@ final class ReceiversService extends AbstractService
     }
 
     public function delete(string $email): void {
-        $this->requestor->request('DELETE', 'receivers/'.$this->encodeReceiverId($email));
+        $this->requireSuccess(
+            $this->requestor->requestScalar('DELETE', 'v3/receivers/'.$this->encodeReceiverId($email)),
+            'Expected a successful response when deleting a CleverReach receiver.'
+        );
     }
 
     /** @param list<string> $emails */
     public function deleteBatch(array $emails): void {
-        $this->requestor->request('POST', 'receivers/delete', [], ['receivers' => $emails]);
+        $this->requestor->request('POST', 'v3/receivers/delete', [], ['receivers' => $emails]);
     }
 
     public function blacklist(BlacklistRequest $blacklist): void {
-        $this->requestor->request('POST', 'blacklist', [], $blacklist->toArray());
+        $this->requestor->request('POST', 'v3/blacklist', [], $blacklist->toArray());
     }
 
     public function whitelist(string $email): void {
-        $this->requestor->request('DELETE', 'blacklist/'.$this->encodeReceiverId($email));
+        $this->requireSuccess(
+            $this->requestor->requestScalar('DELETE', 'v3/blacklist/'.$this->encodeReceiverId($email)),
+            'Expected a successful response when removing a CleverReach blacklist entry.'
+        );
     }
 
     /** @param list<string> $emails */
     public function validateBlacklist(int $groupId, array $emails): BlacklistValidationModel {
-        $response = $this->requestor->request('POST', 'blacklist/validate', [], [
+        $response = $this->requestor->request('POST', 'v3/blacklist/validate', [], [
             'emails' => $emails,
             'group_id' => $groupId,
             'invert' => true,
@@ -86,7 +92,7 @@ final class ReceiversService extends AbstractService
     }
 
     public function filterByEmail(int $groupId, string $email): ?ReceiverModel {
-        $response = $this->requestor->request('POST', 'receivers/filter', [], [
+        $response = $this->requestor->request('POST', 'v3/receivers/filter', [], [
             'groups' => [$groupId],
             'rules' => [
                 ['field' => 'email', 'logic' => 'eq', 'condition' => $email],
@@ -98,7 +104,7 @@ final class ReceiversService extends AbstractService
 
     public function getFromGroup(int $groupId, int|string $receiverId): ReceiverModel {
         $encodedId = $this->encodeReceiverId($receiverId);
-        $response = $this->requestor->request('GET', "groups/{$groupId}/receivers/{$encodedId}");
+        $response = $this->requestor->request('GET', "v3/groups/{$groupId}/receivers/{$encodedId}");
 
         if (array_is_list($response)) {
             if (empty($response)) {
